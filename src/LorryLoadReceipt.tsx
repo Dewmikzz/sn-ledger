@@ -10,7 +10,7 @@ import { loadSize, type LoadReceipt } from './stockLoad';
 
 const receiptDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Colombo' });
 
-export function LorryLoadReceipt({ receipt, onClose }: { receipt: LoadReceipt; onClose: () => void }) {
+export function LorryLoadReceipt({ receipt, costs, onClose }: { receipt: LoadReceipt; costs: ReadonlyMap<string, number | null>; onClose: () => void }) {
   const source = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
@@ -50,7 +50,7 @@ export function LorryLoadReceipt({ receipt, onClose }: { receipt: LoadReceipt; o
     </div>
     <div className="modal-footer audit-actions">
       {error && <p role="alert" className="error-text">{error}</p>}
-      <CopyLoadMessage value={loadWhatsAppMessage(receipt.lines)}/>
+      <CopyLoadMessage value={loadWhatsAppMessage(receipt.lines, costs)}/>
       <button type="button" className="button secondary" disabled={exporting} onClick={() => void exportImage()}><Download size={17}/>{exporting ? 'Creating PNG…' : 'Export 80 mm PNG'}</button>
       <button type="button" className="button primary" onClick={() => printThermalSlip(source.current)}><Printer size={17}/>Print 80 mm</button>
     </div>

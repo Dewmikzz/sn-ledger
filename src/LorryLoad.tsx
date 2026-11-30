@@ -211,6 +211,6 @@ export function LorryLoad({ items, variances, mode, online, onBack }: { items: S
       </li>)}</ul>
     </section>}
     {reportsOpen && <LorryLoadReports mode={mode} onClose={() => setReportsOpen(false)}/>}
-    {receipt && <LorryLoadReceipt key={receipt.id} receipt={receipt} onClose={() => setReceipt(null)}/>}
+    {receipt && <LorryLoadReceipt key={receipt.id} receipt={receipt} costs={new Map(items.map(item => [item.id, item.costPrice]))} onClose={() => setReceipt(null)}/>}
   </div>;
 }

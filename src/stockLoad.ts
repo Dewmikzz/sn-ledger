@@ -2,13 +2,13 @@ import type { StockItem, StockMovement, StockMovementInput } from './inventory';
 
 export const loadGroupSize = 4;
 export type LoadLine = { item: StockItem; input: StockMovementInput };
-export type LoadedLine = { itemId: string; name: string; sku: string; movement: StockMovement };
+export type LoadedLine = { itemId: string; name: string; sku: string; costPrice?: number | null; movement: StockMovement };
 export type LoadReceipt = { id: string; startedAt: string; lines: LoadedLine[] };
 export type LoadJob = LoadReceipt & { pending: LoadLine[] };
 
 export function loadedLine(item: StockItem, movement: StockMovement): LoadedLine {
   if (movement.kind !== 'load') throw new Error('A saved stock movement did not match this load.');
-  return { itemId: item.id, name: item.name, sku: item.sku, movement };
+  return { itemId: item.id, name: item.name, sku: item.sku, costPrice: item.costPrice, movement };
 }
 
 export function loadSize(line: LoadedLine) {
