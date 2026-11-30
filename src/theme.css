@@ -278,7 +278,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .thermal-print-source,.sales-dashboard,.dashboard-day-heading {display:none}
   html[data-ledger-print],html[data-ledger-print] body {margin:0!important;padding:0!important;min-width:0;width:auto;background:#fff;overflow:visible}
   html[data-ledger-print] body>:not(.thermal-print-source) {display:none!important}
-  html[data-ledger-print] .thermal-print-source {display:block;position:static;width:auto;visibility:visible}
+  html[data-ledger-print] .thermal-print-source[data-thermal-active] {display:block;position:static;width:auto;visibility:visible}
   html[data-ledger-print] .thermal-slip {margin:0 auto;color:#000}
 }
 
@@ -614,3 +614,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .audit-filters {display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .audit-rows li>div {min-width:0}
 .audit-rows li>div:last-child {flex-shrink:1;max-width:43%;overflow-wrap:anywhere}
+.audit-slip {font-size:10pt}
+.audit-slip h2 {margin:7px 0 0;font:700 10pt/1.3 Arial,sans-serif}
+.audit-slip small {display:block;color:#000;font-size:8.5pt}
+.audit-slip ul {margin:3px 0 0;padding:0;list-style:none}
+.audit-slip li {border-bottom:1px dashed #000;padding:5px 0;break-inside:avoid}
+.audit-slip-result {display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 7px}
+.audit-slip li>div {font-size:9pt}

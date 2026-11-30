@@ -1,5 +1,6 @@
 import {useMemo,useState} from 'react';
 import {createPortal} from 'react-dom';
+import {printThermalSlip,type RollWidth} from './thermalPrint';
 import {ArrowRight,Banknote,BarChart3,Boxes,CalendarDays,ChartPie,ChevronRight,CreditCard,FileText,Printer,Store,Wallet} from 'lucide-react';
 import {businessDate,deriveLedger,money,addDays,salesFigures} from './domain';
 import type {DailyReport,LedgerData,OperatorId} from './domain';
@@ -164,30 +165,14 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
   </section>;
 }
 
-type RollWidth = '80' | '58';
 type ThermalProps = {report:DailyReport;agency:string;route:string;warning:string};
 
 export function printThermalReport(width:RollWidth='80'){
-  const source=document.querySelector<HTMLElement>('.thermal-print-source');
-  if(!source)return;
-  const root=document.documentElement;
-  root.dataset.ledgerPrint=width;
-  const heightMm=Math.ceil(source.getBoundingClientRect().height*25.4/96)+2;
-  const style=document.createElement('style');
-  style.media='print';
-  style.textContent=`@page { size: ${width}mm ${heightMm}mm; margin: 0; }`;
-  document.head.append(style);
-  const cleanup=()=>{
-    delete root.dataset.ledgerPrint;
-    style.remove();
-    window.removeEventListener('afterprint',cleanup);
-  };
-  window.addEventListener('afterprint',cleanup,{once:true});
-  try { window.print(); } catch(error) { cleanup(); throw error; }
+  printThermalSlip(document.querySelector<HTMLElement>('[data-daily-thermal-source]'), width);
 }
 
 export function ThermalPrintSource(props:ThermalProps){
-  return createPortal(<div className="thermal-print-source" aria-hidden="true"><ThermalSlip {...props} width="80"/></div>,document.body);
+  return createPortal(<div className="thermal-print-source" data-daily-thermal-source aria-hidden="true"><ThermalSlip {...props} width="80"/></div>,document.body);
 }
 
 export function ThermalReport(props:ThermalProps){
