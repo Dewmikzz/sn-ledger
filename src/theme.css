@@ -624,3 +624,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 
 .audit-actions {flex-wrap:wrap}
 .audit-actions p {flex-basis:100%;text-align:right}
+
+.lorry-load {display:grid;gap:14px}
+.lorry-load-heading,.lorry-load-row header {display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.lorry-load-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);gap:13px}
+.lorry-load-picker,.lorry-load-selection,.lorry-load-recent,.lorry-load-pending {padding:14px}
+.lorry-load-picker .search-box {margin:10px 0}
+.lorry-load-picker .search-box input {width:100%}
+.lorry-load-row {border-top:1px solid var(--line);padding-top:10px;margin-top:10px;overflow-wrap:anywhere}
+.lorry-load-row header p {font-size:.79rem}
+.lorry-load-selection>.primary,.lorry-load-pending .stock-actions {margin-top:12px}
+.lorry-load-recent .button,.lorry-load-picker .icon-button {flex-shrink:0}
+.lorry-load-picker .stock-history li>div {text-align:left;min-width:0;flex-shrink:1;overflow-wrap:anywhere}
+@media(max-width:650px){.lorry-load-grid {grid-template-columns:minmax(0,1fr)}}

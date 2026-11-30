@@ -1,4 +1,5 @@
 type Receipt = {
+  title: string;
   date: string;
   scope: string;
   counts: string;
@@ -48,7 +49,7 @@ async function withPrintDensity(blob: Blob) {
   return new Blob(parts, { type: 'image/png' });
 }
 
-export async function createAuditPng(receipt: Receipt) {
+export async function createThermalPng(receipt: Receipt) {
   const canvas = document.createElement('canvas');
   const drawing = canvas.getContext('2d');
   if (!drawing) throw new Error('Image export is unavailable in this browser.');
@@ -97,12 +98,13 @@ export async function createAuditPng(receipt: Receipt) {
   }
 
   line('SI Ledger', 22, true, true);
-  line('Warehouse audit · ' + receipt.date, 15, false, true);
+  line(receipt.title, 16, false, true);
+  line(receipt.date, 14, false, true);
   divider();
   for (const total of receipt.totals) {
     text(total.amount, right, 15, true, 'right');
     line(total.label, 15, true);
-    line(total.detail, 13);
+    if (total.detail) line(total.detail, 13);
   }
   line(receipt.counts, 14);
   divider();
@@ -110,9 +112,15 @@ export async function createAuditPng(receipt: Receipt) {
   if (receipt.rows.length === 0) line('No items in this view.', 14);
   for (const row of receipt.rows) {
     wrap(row.name, 15, true);
-    wrap(row.sku + ' · ' + row.counts, 13);
-    text(row.amount, right, 14, true, 'right');
-    line(row.result, 14);
+    wrap([row.sku, row.counts].filter(Boolean).join(' · '), 13);
+    context.font = '14px Arial, sans-serif';
+    if (context.measureText(row.result).width > 205 && row.amount) {
+      wrap(row.result, 14);
+      line(row.amount, 14, true);
+    } else {
+      text(row.amount, right, 14, true, 'right');
+      line(row.result, 14);
+    }
     divider();
   }
 

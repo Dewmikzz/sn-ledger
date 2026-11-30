@@ -205,6 +205,37 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('Firestore agency boundary
     await assertSucceeds(updateDoc(doc(second, path), { sellingPrice: 14_000, authUid: 'phone-b', revision: 1, updatedAt: serverTimestamp() }));
     expect((await getDocFromServer(doc(first, path))).data()).toMatchObject({ quantity: 23, lorryQuantity: 42, sellingPrice: 14_000, revision: 1 });
   });
+  it('moves a group of four warehouse items together under live stock rules', async () => {
+    const db = member();
+    const paths = ['a', 'b', 'c', 'd'].map(id => prefix + '/stockItems/group-' + id);
+    await env.withSecurityRulesDisabled(async ctx => {
+      const admin = ctx.firestore();
+      await Promise.all(paths.map(path => setDoc(doc(admin, path), {
+        id: path.split('/').at(-1), name: 'Group item', sku: '', unitsPerPack: 0, unitsPerBox: 0, costPrice: null, sellingPrice: null,
+        quantity: 30, lorryQuantity: 0, revision: 0, lastMovementId: '', authUid: 'phone-a', updatedAt: serverTimestamp(),
+      })));
+    });
+
+    const save = (invalid: boolean) => runTransaction(db, async tx => {
+      const items = await Promise.all(paths.map(async path => {
+        const item = doc(db, path);
+        const move = doc(db, path + '/movements/group-load');
+        await Promise.all([tx.get(item), tx.get(move)]);
+        return { item, move };
+      }));
+      items.forEach(({ item, move }, index) => {
+        const after = invalid && index === 3 ? 0 : 18;
+        tx.set(move, { id: 'group-load', kind: 'load', loose: 12, packs: 0, boxes: 0, unitsPerPack: 0, unitsPerBox: 0,
+          units: 12, before: 30, after, lorryBefore: 0, lorryAfter: 12, note: '', authUid: 'phone-a', createdAt: serverTimestamp() });
+        tx.update(item, { quantity: after, lorryQuantity: 12, lastMovementId: 'group-load', authUid: 'phone-a', updatedAt: serverTimestamp() });
+      });
+    });
+    await assertFails(save(true));
+    expect((await getDocFromServer(doc(db, paths[0]))).get('quantity')).toBe(30);
+    await assertSucceeds(save(false));
+    const stock = await Promise.all(paths.map(path => getDocFromServer(doc(member('phone-b'), path))));
+    expect(stock.map(item => [item.get('quantity'), item.get('lorryQuantity')])).toEqual(paths.map(() => [18, 12]));
+  });
   it('requires event and head to be atomic, with no standalone counter increment', async () => {
     const db = member();
     await assertFails(setDoc(doc(db, `${prefix}/events/invoice-a`), invoice()));

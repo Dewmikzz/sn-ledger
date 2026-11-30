@@ -5,6 +5,7 @@ import { ActionForm, Field, Modal } from './forms';
 import { MAX_PACKAGE_SIZE, MAX_STOCK, stockDetails, stockMovementLabels, stockNumber, stockUnits, type StockItem, type StockMovement, type StockMovementKind } from './inventory';
 import { saveStockItem, saveStockMovement, watchStock, watchStockHistory } from './stockStore';
 import { StockAudit } from './StockAudit';
+import { LorryLoad } from './LorryLoad';
 import type { LedgerMode } from './store';
 
 type StockView = { type: 'details'; id: string } | { type: 'edit'; item?: StockItem } | { type: 'movement'; item: StockItem; kind: StockMovementKind } | { type: 'audit' };
@@ -115,6 +116,7 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
   const [items, setItems] = useState<StockItem[] | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [loadingLorry, setLoadingLorry] = useState(false);
   const [view, setView] = useState<StockView | null>(null);
   const writable = mode === 'demo' || online;
   useEffect(() => watchStock(mode, data => { setItems(data); setError(''); }, problem => setError(problem.message)), [mode]);
@@ -122,6 +124,7 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
   const query = search.trim().toLowerCase();
   const filtered = all.filter(item => `${item.name} ${item.sku}`.toLowerCase().includes(query)).sort((a, b) => a.name.localeCompare(b.name));
   const selected = all.find(item => item.id === (view?.type === 'details' ? view.id : undefined));
+  if (loadingLorry) return <LorryLoad items={all} mode={mode} online={online} onBack={() => setLoadingLorry(false)}/>;
   function showDetails(id: string) { setView({ type: 'details', id }); }
   return <>
     {!writable && <p className="notice amber">Reconnect to view current inventory and record stock changes.</p>}
@@ -133,6 +136,7 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
     <section className="panel stock-list">
       <div className="stock-toolbar">
         <label className="search-box"><Search size={17}/><input aria-label="Search stock" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name or SKU" /></label>
+        <button type="button" className="button secondary" onClick={() => setLoadingLorry(true)}><Truck size={17}/>Load lorry</button>
         <button type="button" className="button secondary" onClick={() => setView({ type: 'audit' })}><ClipboardCheck size={17}/>Warehouse audit</button>
         <button type="button" className="button primary" disabled={!writable} onClick={() => setView({ type: 'edit' })}><Plus size={17}/>Add item</button>
       </div>

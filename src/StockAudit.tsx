@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Printer } from 'lucide-react';
-import { createAuditPng } from './auditPng';
+import { createThermalPng } from './thermalPng';
 import { download } from './download';
 import { printThermalSlip } from './thermalPrint';
 import { Modal } from './forms';
@@ -66,7 +66,8 @@ export function StockAudit({ mode, onClose }: { mode: LedgerMode; onClose: () =>
     setExporting(true);
     setExportError('');
     try {
-      const image = await createAuditPng({
+      const image = await createThermalPng({
+        title: 'Warehouse audit',
         date,
         scope: filter,
         counts,

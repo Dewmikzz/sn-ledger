@@ -1,7 +1,8 @@
-import { collection, doc, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, type Timestamp } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, type Timestamp } from 'firebase/firestore';
 import { agencyId, firebaseAuth, firestore } from './firebase';
 import { newStockItem, stockMovement, validStockDetails, type StockDetails, type StockItem, type StockMovement, type StockMovementInput } from './inventory';
 import type { LedgerMode } from './store';
+import { loadedLine, loadGroupSize, type LoadLine, type LoadedLine } from './stockLoad';
 
 export type StockAuditRow = { sku: string; name: string; expected: number; counted: number | null; cost: number };
 export type StockAuditReport = { date: string; rows: StockAuditRow[] };
@@ -135,4 +136,69 @@ export async function saveStockMovement(mode: LedgerMode, shown: StockItem, id: 
     transaction.set(moveRef, { ...movement, authUid, createdAt: serverTimestamp() });
     transaction.update(itemRef, { quantity: movement.after, lorryQuantity: movement.lorryAfter, lastMovementId: id, updatedAt: serverTimestamp(), authUid });
   });
+}
+
+export async function saveStockLoadGroup(mode: LedgerMode, id: string, lines: LoadLine[]): Promise<LoadedLine[]> {
+  if (lines.length === 0 || lines.length > loadGroupSize || new Set(lines.map(line => line.item.id)).size !== lines.length) {
+    throw new Error('The load contains an invalid group of items.');
+  }
+  for (const { input } of lines) if (input.kind !== 'load') throw new Error('Choose items to load onto the lorry.');
+
+  if (mode === 'demo') {
+    const data = readDemo();
+    const results = lines.map(({ item, input }) => {
+      const history = data.history[item.id] ?? [];
+      return loadedLine(item, history.find(movement => movement.id === id)
+        ?? prepareMovement(id, data.items.find(current => current.id === item.id), item, input));
+    });
+    const fresh = results.filter(({ itemId }) => !(data.history[itemId] ?? []).some(entry => entry.id === id));
+    const movements = new Map(fresh.map(line => [line.itemId, line.movement]));
+    const history = { ...data.history };
+    for (const { itemId, movement } of fresh) {
+      history[itemId] = [{ ...movement, recordedAt: new Date().toISOString() }, ...(history[itemId] ?? [])];
+    }
+    const items = data.items.map(item => {
+      const move = movements.get(item.id);
+      return move ? { ...item, quantity: move.after, lorryQuantity: move.lorryAfter, lastMovementId: id } : item;
+    });
+    if (fresh.length) saveDemo({ items, history });
+    return results;
+  }
+
+  const { db, authUid } = requireOnlineStock();
+  return runTransaction(db, async transaction => {
+    const entries = await Promise.all(lines.map(async line => {
+      const itemRef = doc(stockCollection(), line.item.id);
+      const movementRef = doc(collection(itemRef, 'movements'), id);
+      const [current, existing] = await Promise.all([transaction.get(itemRef), transaction.get(movementRef)]);
+      return { line, itemRef, movementRef, current, existing };
+    }));
+    return entries.map(({ line, itemRef, movementRef, current, existing }) => {
+      if (existing.exists()) return loadedLine(line.item, existing.data() as StockMovement);
+      let movement;
+      try {
+        movement = prepareMovement(id, current.data() as StockItem | undefined, line.item, line.input);
+      } catch (problem) {
+        throw new Error(line.item.name + ': ' + (problem instanceof Error ? problem.message : 'Could not load item.'));
+      }
+      transaction.set(movementRef, { ...movement, authUid, createdAt: serverTimestamp() });
+      transaction.update(itemRef, {
+        quantity: movement.after, lorryQuantity: movement.lorryAfter, lastMovementId: id, updatedAt: serverTimestamp(), authUid,
+      });
+      return loadedLine(line.item, movement);
+    });
+  });
+}
+
+export async function findSavedStockLoads(mode: LedgerMode, id: string, lines: LoadLine[]): Promise<LoadedLine[]> {
+  const saved = await Promise.all(lines.map(async ({ item }) => {
+    if (mode === 'demo') {
+      const match = (readDemo().history[item.id] ?? []).find(move => move.id === id);
+      return match ? loadedLine(item, match) : null;
+    }
+    const itemRef = doc(stockCollection(), item.id);
+    const match = await getDocFromServer(doc(collection(itemRef, 'movements'), id));
+    return match.exists() ? loadedLine(item, match.data() as StockMovement) : null;
+  }));
+  return saved.filter(line => line !== null);
 }
