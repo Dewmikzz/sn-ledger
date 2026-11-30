@@ -72,6 +72,34 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('Firestore agency boundary
   });
   afterAll(async () => { await env?.cleanup(); });
 
+  it('confines phone subscriptions and reminder delivery to enrolled owners and the scoped sender', async () => {
+    const a = member();
+    const b = member('phone-b');
+    const sender = env.authenticatedContext('si-ledger-reminder-sender', { reminderAgency: agency }).firestore();
+    const spoof = env.authenticatedContext('phone-b', { reminderAgency: agency }).firestore();
+    const path = prefix + '/pushDevices/phone-a';
+    const delivery = prefix + '/pushDelivery/phone-a';
+    const data = { endpoint: 'https://fcm.googleapis.com/fcm/send/fixture', auth: 'a'.repeat(22), p256dh: 'b'.repeat(87), updatedAt: serverTimestamp() };
+
+    await assertSucceeds(setDoc(doc(a, path), data));
+    await assertFails(setDoc(doc(b, path), data));
+    await assertFails(setDoc(doc(a, path), { ...data, endpoint: 'http://example.test' }));
+    await assertSucceeds(getDoc(doc(a, path)));
+    await assertFails(getDoc(doc(b, path)));
+    await assertFails(getDocs(collection(a, prefix + '/pushDevices')));
+    await assertFails(getDocs(collection(spoof, prefix + '/pushDevices')));
+    await assertSucceeds(getDocs(collection(sender, prefix + '/pushDevices')));
+    await assertSucceeds(getDoc(doc(sender, prefix + '/devices/phone-a')));
+    await assertFails(getDocs(collection(sender, prefix + '/devices')));
+    await assertSucceeds(getDocs(collection(sender, prefix + '/events')));
+    await assertFails(getDocs(collection(sender, prefix + '/stockItems')));
+    await assertFails(setDoc(doc(sender, path), data));
+    await assertFails(setDoc(doc(a, delivery), { profit: 'profit:2026-11-24:7' }));
+    await assertSucceeds(setDoc(doc(sender, delivery), { profit: 'profit:2026-11-24:7' }));
+    await assertFails(setDoc(doc(sender, delivery), { profit: 'invalid' }));
+    await assertSucceeds(deleteDoc(doc(a, path)));
+  });
+
   it('lets enrolled devices read the warehouse audit and keeps it read-only', async () => {
     const path = `${prefix}/stockAudits/audit-a`;
     const audit = {date:'2026-11-30',rows:[],createdAt:Timestamp.fromMillis(0)};

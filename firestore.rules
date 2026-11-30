@@ -16,6 +16,8 @@ service cloud.firestore {
     // sync/head: {sequence:int,lastEventId:string}, changed atomically with one
     //   newly created event. This serializes append operations across devices.
     // shops/{id}: validated shop profile with authUid and updatedAt audit fields.
+    // pushDevices/{uid}: enrolled device web push endpoint, keys, and timestamp.
+    // pushDelivery/{uid}: reminder slot markers written solely by the dispatcher.
     // stockAudits/{id}: server-recorded inventory audits with the expected and counted units and cost per SKU.
     // stockItems/{id}: item details, optional per-unit prices and location balances.
     // stockItems/{id}/movements/{id}: immutable quantity or count and packaging
@@ -26,6 +28,22 @@ service cloud.firestore {
     // Clients cannot modify memberships, rewrite events, or delete history.
 
     function signedIn() { return request.auth != null; }
+    function reminderSender(agency) {
+      return signedIn() && request.auth.uid == 'si-ledger-reminder-sender'
+        && request.auth.token.get('reminderAgency', '') == agency;
+    }
+    function validPushDevice(data) {
+      return data.keys().hasOnly(['endpoint','auth','p256dh','updatedAt'])
+        && text(data.endpoint, 12, 2000) && data.endpoint.matches('^https://[^ ]+$')
+        && text(data.auth, 20, 30) && data.auth.matches('^[A-Za-z0-9_-]+$')
+        && text(data.p256dh, 85, 90) && data.p256dh.matches('^[A-Za-z0-9_-]+$')
+        && data.updatedAt == request.time;
+    }
+    function validPushDelivery(data) {
+      return data.keys().hasOnly(['profit','cheque'])
+        && data.get('profit', '').matches('^(|profit:[0-9-]{10}:[0-9]{1,2})$')
+        && data.get('cheque', '').matches('^(|cheque:[0-9-]{10}:[0-9]{1,2})$');
+    }
     function anonymousDevice() {
       return signedIn() && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'anonymous';
     }
@@ -340,8 +358,8 @@ service cloud.firestore {
       allow write: if false;
       match /devices/{uid} {
         // Read own membership for enrolment and revocation detection only.
-        allow get: if signedIn() && request.auth.uid == uid
-          && (request.auth.token.get('agencyId', '') == agency || anonymousDevice());
+        allow get: if reminderSender(agency) || (signedIn() && request.auth.uid == uid
+          && (request.auth.token.get('agencyId', '') == agency || anonymousDevice()));
         allow create: if signedIn() && request.auth.uid == uid
           && validPinMembership(request.resource.data)
           && validPinClaim(agency, uid, get(pinStatePath(agency)).data, getAfter(pinStatePath(agency)).data);
@@ -370,7 +388,7 @@ service cloud.firestore {
         allow delete: if anonymousDevice() && request.auth.uid == uid;
       }
       match /events/{eventId} {
-        allow read: if enrolled(agency);
+        allow read: if enrolled(agency) || reminderSender(agency);
         allow create: if enrolled(agency) && validEvent(request.resource.data, eventId)
           && appendMatchesHead(agency, request.resource.data);
         allow update, delete: if false;
@@ -381,12 +399,22 @@ service cloud.firestore {
         allow create, delete: if false;
       }
       match /shops/{shopId} {
-        allow read: if enrolled(agency);
+        allow read: if enrolled(agency) || reminderSender(agency);
         allow create: if enrolled(agency) && validShop(request.resource.data, shopId);
         allow update: if enrolled(agency) && validShop(request.resource.data, shopId)
           && request.resource.data.id == resource.data.id
           && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
         allow delete: if false;
+      }
+      match /pushDevices/{uid} {
+        allow get: if reminderSender(agency) || (enrolled(agency) && request.auth.uid == uid);
+        allow list: if reminderSender(agency);
+        allow create, update: if enrolled(agency) && request.auth.uid == uid && validPushDevice(request.resource.data);
+        allow delete: if enrolled(agency) && request.auth.uid == uid;
+      }
+      match /pushDelivery/{uid} {
+        allow get: if reminderSender(agency);
+        allow create, update: if reminderSender(agency) && validPushDelivery(request.resource.data);
       }
       match /stockAudits/{auditId} {
         allow read: if enrolled(agency);

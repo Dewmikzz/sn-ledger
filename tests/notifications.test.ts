@@ -1,30 +1,24 @@
 import { expect, it } from 'vitest';
-import { createDemoData, deriveLedger } from '../src/domain';
-import { dueAlerts } from '../src/notifications';
+import { createDemoData } from '../src/domain';
+import { scheduledReminders } from '../src/pushSchedule';
 
 const date = '2026-11-24';
 const data = createDemoData(date);
-const cheques = deriveLedger(data).cheques;
-const at = (time: string) => Date.parse(`${date}T${time}:00+05:30`);
+const at = (hour: number) => Date.parse(date + 'T' + String(hour).padStart(2, '0') + ':00:00+05:30');
 
-it('sends one monthly profit notification per Sri Lanka hour', () => {
-  const profit = dueAlerts(at('06:59'), data, cheques, new Set(), false);
-  expect(profit).toHaveLength(1);
-  expect(profit[0]).toMatchObject({ id: `profit:${date}:6`, title: 'November 2026 estimated profit' });
-  expect(profit[0].message).toContain('10,465.00');
-  expect(dueAlerts(at('06:59'), data, cheques, new Set([profit[0].id]), false)).toEqual([]);
+it('prepares a monthly profit reminder using a Sri Lanka hour slot', () => {
+  const reminders = scheduledReminders(at(6), data);
+  expect(reminders).toHaveLength(1);
+  expect(reminders[0]).toMatchObject({ id: 'profit:' + date + ':6', title: 'November 2026 estimated profit' });
+  expect(reminders[0].body).toContain('10,465.00');
+  expect(scheduledReminders(at(6) + 1000, data)[0].id).toBe(reminders[0].id);
 });
 
-it('reminds at 7, 8, 9 and 10 for undeposited cheques due that day', () => {
-  const seen = new Set<string>();
+it('prepares cheque reminders only at 7, 8, 9 and 10', () => {
   for (const hour of [7, 8, 9, 10]) {
-    const now = at(`0${hour}`.slice(-2)+':00');
-    const reminders = dueAlerts(now, data, cheques, seen, false).filter(alert => alert.kind === 'cheque');
-    expect(reminders).toHaveLength(1);
-    expect(reminders[0].id).toBe(`cheque:${date}:${hour}`);
-    seen.add(reminders[0].id);
+    expect(scheduledReminders(at(hour), data).filter(alert => alert.kind === 'cheque').map(alert => alert.id))
+      .toEqual(['cheque:' + date + ':' + hour]);
   }
-  expect(dueAlerts(at('11:00'), data, cheques, seen, false).some(alert => alert.kind === 'cheque')).toBe(false);
-  const deposited = cheques.map(cheque => ({ ...cheque, status: 'deposited' as const }));
-  expect(dueAlerts(at('08:00'), data, deposited, new Set(), false).some(alert => alert.kind === 'cheque')).toBe(false);
+  expect(scheduledReminders(at(11), data).some(alert => alert.kind === 'cheque')).toBe(false);
+  expect(scheduledReminders(at(8), { ...data, events: [] }).some(alert => alert.kind === 'cheque')).toBe(false);
 });
