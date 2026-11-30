@@ -605,3 +605,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .drawer-scrim {display:none}
   .panel {box-shadow:none}
 }
+
+.audit-totals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.audit-totals div {padding:9px 10px;border-radius:10px;background:var(--mint);overflow-wrap:anywhere}
+.audit-totals div:nth-child(2) {background:#fcecea;color:var(--red)}
+.audit-totals dt {font-size:.78rem}
+.audit-totals dd {margin:3px 0 0;font-weight:720}
+.audit-filters {display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.audit-rows li>div {min-width:0}
+.audit-rows li>div:last-child {flex-shrink:1;max-width:43%;overflow-wrap:anywhere}

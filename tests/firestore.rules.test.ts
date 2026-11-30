@@ -72,6 +72,18 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('Firestore agency boundary
   });
   afterAll(async () => { await env?.cleanup(); });
 
+  it('lets enrolled devices read the warehouse audit and keeps it read-only', async () => {
+    const path = `${prefix}/stockAudits/audit-a`;
+    const audit = {date:'2026-11-30',rows:[],createdAt:Timestamp.fromMillis(0)};
+    await env.withSecurityRulesDisabled(context => setDoc(doc(context.firestore(), path), audit));
+    await assertSucceeds(getDocs(collection(member(), `${prefix}/stockAudits`)));
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), path)));
+    await assertFails(getDoc(doc(member('revoked-phone'), path)));
+    await assertFails(setDoc(doc(member(), path), {...audit,date:'2026-12-01'}));
+    await assertFails(setDoc(doc(member(), `${prefix}/stockAudits/other`), audit));
+    await assertFails(deleteDoc(doc(member(), path)));
+  });
+
   it('denies public reads, lists, writes and profile-based self-enrollment', async () => {
     const db = env.unauthenticatedContext().firestore();
     await assertFails(getDoc(doc(db, `${prefix}/shops/shop-a`)));

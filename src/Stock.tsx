@@ -4,9 +4,10 @@ import { money, newId } from './domain';
 import { ActionForm, Field, Modal } from './forms';
 import { MAX_PACKAGE_SIZE, MAX_STOCK, stockDetails, stockMovementLabels, stockNumber, stockUnits, type StockItem, type StockMovement, type StockMovementKind } from './inventory';
 import { saveStockItem, saveStockMovement, watchStock, watchStockHistory } from './stockStore';
+import { StockAudit } from './StockAudit';
 import type { LedgerMode } from './store';
 
-type StockView = { type: 'details'; id: string } | { type: 'edit'; item?: StockItem } | { type: 'movement'; item: StockItem; kind: StockMovementKind };
+type StockView = { type: 'details'; id: string } | { type: 'edit'; item?: StockItem } | { type: 'movement'; item: StockItem; kind: StockMovementKind } | { type: 'audit' };
 const price = (value: number | null) => value === null ? '—' : money(value);
 
 function labelPackaging(item: StockItem) {
@@ -132,6 +133,7 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
     <section className="panel stock-list">
       <div className="stock-toolbar">
         <label className="search-box"><Search size={17}/><input aria-label="Search stock" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name or SKU" /></label>
+        <button type="button" className="button secondary" onClick={() => setView({ type: 'audit' })}><ClipboardCheck size={17}/>Warehouse audit</button>
         <button type="button" className="button primary" disabled={!writable} onClick={() => setView({ type: 'edit' })}><Plus size={17}/>Add item</button>
       </div>
       {error ? <p role="alert" className="stock-empty error-text">{error}</p> : items === null ? <p role="status" className="stock-empty">Loading inventory…</p> : filtered.length ? <div className="stock-table">
@@ -143,6 +145,7 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
         </button>)}
       </div> : <div className="stock-empty"><Package size={25}/><h3>{all.length ? 'No matching items' : 'No stock items yet'}</h3><p>{all.length ? 'Try another item name or SKU.' : 'Add an item to set its prices and pack or box quantities.'}</p></div>}
     </section>
+    {view?.type === 'audit' && <StockAudit mode={mode} onClose={() => setView(null)}/>}
     {view?.type === 'edit' && <EditItem mode={mode} item={view.item} onClose={() => view.item ? showDetails(view.item.id) : setView(null)} onSave={id => { showDetails(id); notify('Item saved.'); }}/>}
     {view?.type === 'movement' && <MovementForm mode={mode} item={view.item} kind={view.kind} onClose={() => showDetails(view.item.id)} onSave={() => { showDetails(view.item.id); notify('Stock updated.'); }}/>}
     {selected && <ItemDetails key={selected.id} item={selected} mode={mode} writable={writable} onClose={() => setView(null)} onEdit={() => setView({ type: 'edit', item: selected })} onMove={kind => setView({ type: 'movement', item: selected, kind })}/>}

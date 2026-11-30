@@ -16,6 +16,7 @@ service cloud.firestore {
     // sync/head: {sequence:int,lastEventId:string}, changed atomically with one
     //   newly created event. This serializes append operations across devices.
     // shops/{id}: validated shop profile with authUid and updatedAt audit fields.
+    // stockAudits/{id}: server-recorded inventory audits with the expected and counted units and cost per SKU.
     // stockItems/{id}: item details, optional per-unit prices and location balances.
     // stockItems/{id}/movements/{id}: immutable quantity or count and packaging
     //   conversion, committed together with the change in the item's balance.
@@ -386,6 +387,10 @@ service cloud.firestore {
           && request.resource.data.id == resource.data.id
           && (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
         allow delete: if false;
+      }
+      match /stockAudits/{auditId} {
+        allow read: if enrolled(agency);
+        allow write: if false;
       }
       match /stockItems/{itemId} {
         allow read: if enrolled(agency);

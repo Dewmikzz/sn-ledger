@@ -3,6 +3,20 @@ import { agencyId, firebaseAuth, firestore } from './firebase';
 import { newStockItem, stockMovement, validStockDetails, type StockDetails, type StockItem, type StockMovement, type StockMovementInput } from './inventory';
 import type { LedgerMode } from './store';
 
+export type StockAuditRow = { sku: string; name: string; expected: number; counted: number | null; cost: number };
+export type StockAuditReport = { date: string; rows: StockAuditRow[] };
+
+export function watchStockAudit(mode: LedgerMode, onData: (report: StockAuditReport | null) => void, onError: (error: Error) => void) {
+  if (mode === 'demo' || !firestore) {
+    onData(null);
+    return () => {};
+  }
+  const audits = collection(firestore, 'agencies', agencyId, 'stockAudits');
+  return onSnapshot(query(audits, orderBy('createdAt', 'desc'), limit(1)), { includeMetadataChanges: true }, snapshot => {
+    if (!snapshot.metadata.fromCache || !snapshot.empty) onData(snapshot.docs[0]?.data() as StockAuditReport | undefined ?? null);
+  }, onError);
+}
+
 type StockActivity = StockMovement & { recordedAt: string };
 type DemoStock = { items: StockItem[]; history: Record<string, StockActivity[]> };
 const demoKey = 'si-ledger:demo-stock:v1';
