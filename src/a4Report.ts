@@ -1,13 +1,18 @@
 import { download } from './download';
-import type { ThermalReceipt } from './thermalPng';
 
 const a4 = [210 * 72 / 25.4, 297 * 72 / 25.4] as const;
 const scale = 300 / 72;
 const margin = 36;
-const columnWidths = [215, 120, 125, a4[0] - 2 * margin - 460];
-const columnStarts = columnWidths.map((_, index) => margin + columnWidths.slice(0, index).reduce((sum, width) => sum + width, 0));
-const labels = ['Product / SKU', 'Packaging', 'Time / reference', 'Units'];
-const tableTop = 146;
+type ReportColumn = { label: string; weight: number; align?: 'right' };
+type A4Report = {
+  title: string;
+  period: string;
+  summary: string;
+  note?: string;
+  columns: ReportColumn[];
+  rows: string[][][];
+};
+
 const tableBottom = a4[1] - 62;
 const rowStep = 13;
 
@@ -34,10 +39,10 @@ function wrap(context: CanvasRenderingContext2D, value: string, width: number) {
   return lines;
 }
 
-export async function downloadA4LoadReport(report: ThermalReceipt, base: string) {
+export async function downloadA4Report(report: A4Report, base: string) {
   const { PDFDocument, PrintScaling } = await import('pdf-lib');
   const pdf = await PDFDocument.create();
-  pdf.setTitle(report.title + ' · ' + report.date);
+  pdf.setTitle(report.title + ' · ' + report.period);
   pdf.catalog.getOrCreateViewerPreferences().setPrintScaling(PrintScaling.None);
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(a4[0] * scale);
@@ -47,17 +52,16 @@ export async function downloadA4LoadReport(report: ThermalReceipt, base: string)
   context.scale(canvas.width / a4[0], canvas.height / a4[1]);
   context.textBaseline = 'top';
 
+  const totalWeight = report.columns.reduce((sum, column) => sum + column.weight, 0);
+  const columnWidths = report.columns.map(column => (a4[0] - 2 * margin) * column.weight / totalWeight);
+  const columnStarts = columnWidths.map((_, index) => margin + columnWidths.slice(0, index).reduce((sum, width) => sum + width, 0));
+  const tableTop = report.note ? 166 : 146;
   const rowFont = '10px Arial, sans-serif';
   const pages: { cells: string[][]; height: number }[][] = [[]];
   let available = tableBottom - tableTop;
   context.font = rowFont;
   for (const row of report.rows) {
-    const cells = [
-      [...wrap(context, row.name, columnWidths[0] - 18), ...wrap(context, row.sku, columnWidths[0] - 18)],
-      wrap(context, row.counts, columnWidths[1] - 16),
-      wrap(context, row.result, columnWidths[2] - 16),
-      wrap(context, row.amount.replace(/ loaded$/, ''), columnWidths[3] - 16),
-    ];
+    const cells = row.map((parts, index) => parts.flatMap(part => wrap(context, part, columnWidths[index] - 16)));
     const height = Math.max(1, ...cells.map(lines => lines.length)) * rowStep + 12;
     if (height > available && pages[pages.length - 1].length) {
       pages.push([]);
@@ -78,16 +82,21 @@ export async function downloadA4LoadReport(report: ThermalReceipt, base: string)
     context.font = 'bold 24px Arial, sans-serif';
     context.fillText(report.title, margin, 55);
     context.font = '11px Arial, sans-serif';
-    context.fillText(report.date + ' · ' + report.scope, margin, 89);
-    context.fillText(report.counts, margin, 106);
+    context.fillText(report.period, margin, 89);
+    context.fillText(report.summary, margin, 106);
+    if (report.note) {
+      context.font = '9px Arial, sans-serif';
+      wrap(context, report.note, a4[0] - margin * 2).slice(0, 2).forEach((line, index) => context.fillText(line, margin, 122 + index * 11));
+    }
 
     context.fillStyle = '#214b86';
     context.fillRect(margin, tableTop - 21, a4[0] - margin * 2, 21);
     context.font = 'bold 10px Arial, sans-serif';
     context.fillStyle = '#fff';
-    labels.forEach((label, column) => {
-      context.textAlign = column === 3 ? 'right' : 'left';
-      context.fillText(label, column === 3 ? a4[0] - margin - 8 : columnStarts[column] + 8, tableTop - 15);
+    report.columns.forEach(({ label, align }, column) => {
+      context.textAlign = align ?? 'left';
+      const x = columnStarts[column] + (align === 'right' ? columnWidths[column] - 8 : 8);
+      context.fillText(label, x, tableTop - 15);
     });
 
     let y = tableTop;
@@ -99,8 +108,9 @@ export async function downloadA4LoadReport(report: ThermalReceipt, base: string)
       }
       context.fillStyle = '#172339';
       cells.forEach((lines, column) => {
-        context.textAlign = column === 3 ? 'right' : 'left';
-        const x = column === 3 ? a4[0] - margin - 8 : columnStarts[column] + 8;
+        const align = report.columns[column].align;
+        context.textAlign = align ?? 'left';
+        const x = columnStarts[column] + (align === 'right' ? columnWidths[column] - 8 : 8);
         lines.forEach((line, lineIndex) => context.fillText(line, x, y + 6 + lineIndex * rowStep));
       });
       y += height;

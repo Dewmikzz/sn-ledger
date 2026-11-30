@@ -7,7 +7,7 @@ import { Field, Modal } from './forms';
 import { loadSize, type DatedLoadLine } from './stockLoad';
 import { getStockLoadsByDate } from './stockStore';
 import type { LedgerMode } from './store';
-import { downloadA4LoadReport } from './loadA4Report';
+import { downloadA4Report } from './a4Report';
 import { downloadThermalReport } from './thermalReportExport';
 
 type ExportFormat = 'pdf' | 'png';
@@ -61,7 +61,16 @@ export function LorryLoadReports({ mode, onClose }: { mode: LedgerMode; onClose:
         rows,
       };
       const filename = 'lorry-load-report-' + report.date;
-      if (format === 'pdf') await downloadA4LoadReport(content, filename + '-a4');
+      if (format === 'pdf') await downloadA4Report({
+        title: content.title, period: content.date + ' · ' + content.scope, summary: content.counts,
+        columns: [
+          { label: 'Product / SKU', weight: 215 },
+          { label: 'Packaging', weight: 120 },
+          { label: 'Time / reference', weight: 125 },
+          { label: 'Units', weight: 63, align: 'right' },
+        ],
+        rows: rows.map(row => [[row.name, row.sku], [row.counts], [row.result], [row.amount.replace(/ loaded$/, '')]]),
+      }, filename + '-a4');
       else await downloadThermalReport(content, filename + '-80mm');
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not export the load report.');
