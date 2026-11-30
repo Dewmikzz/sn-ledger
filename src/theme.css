@@ -621,3 +621,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .audit-slip li {border-bottom:1px dashed #000;padding:5px 0;break-inside:avoid}
 .audit-slip-result {display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 7px}
 .audit-slip li>div {font-size:9pt}
+
+.audit-actions {flex-wrap:wrap}
+.audit-actions p {flex-basis:100%;text-align:right}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
+import { createAuditPng } from './auditPng';
+import { download } from './download';
 import { printThermalSlip } from './thermalPrint';
 import { Modal } from './forms';
 import { money } from './domain';
@@ -26,6 +28,8 @@ function status(row: StockAuditRow) {
 export function StockAudit({ mode, onClose }: { mode: LedgerMode; onClose: () => void }) {
   const [audit, setAudit] = useState<StockAuditReport | null>();
   const [error, setError] = useState('');
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
   const printSource = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState<Filter>('Differences');
   useEffect(() => watchStockAudit(mode, result => { setAudit(result); setError(''); }, problem => setError(problem.message)), [mode]);
@@ -44,6 +48,38 @@ export function StockAudit({ mode, onClose }: { mode: LedgerMode; onClose: () =>
     { label: 'Missing', amount: countValue(missing), detail: `${countUnits(missing).toLocaleString()} units` },
     { label: 'Net adjustment', amount: countValue(extra) - countValue(missing), detail: 'At stock cost' },
   ];
+
+  const counts = `${rows.length - pending} counted · ${pending} pending`;
+  const receiptRows = visible.map(row => {
+    const delta = difference(row);
+    return {
+      name: row.name,
+      sku: row.sku,
+      counts: `Expected ${row.expected.toLocaleString()} · Counted ${row.counted?.toLocaleString() ?? '—'}`,
+      result: status(row) + (delta ? ` · ${delta > 0 ? '+' : ''}${delta.toLocaleString()} units` : ''),
+      amount: delta === null ? '' : money(delta * row.cost),
+    };
+  });
+
+  async function exportImage() {
+    if (!audit || !date || exporting) return;
+    setExporting(true);
+    setExportError('');
+    try {
+      const image = await createAuditPng({
+        date,
+        scope: filter,
+        counts,
+        totals: totals.map(total => ({ ...total, amount: money(total.amount) })),
+        rows: receiptRows,
+      });
+      download(image, `warehouse-audit-${audit.date}-${filter.toLowerCase().replaceAll(' ', '-')}-80mm.png`);
+    } catch (problem) {
+      setExportError(problem instanceof Error ? problem.message : 'Could not export the audit image.');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return <Modal title="Warehouse audit" subtitle={date} onClose={onClose} wide>
     <div className="modal-body">
@@ -65,24 +101,23 @@ export function StockAudit({ mode, onClose }: { mode: LedgerMode; onClose: () =>
       </>}
     </div>
     {audit && !error && <>
-      <div className="modal-footer">
+      <div className="modal-footer audit-actions">
+        {exportError && <p role="alert" className="error-text">{exportError}</p>}
+        <button type="button" className="button secondary" disabled={exporting} onClick={() => void exportImage()}><Download size={17}/>{exporting ? 'Creating PNG…' : 'Export 80 mm PNG'}</button>
         <button type="button" className="button primary" onClick={() => printThermalSlip(printSource.current)}><Printer size={17}/>Print 80 mm</button>
       </div>
       {createPortal(<div className="thermal-print-source" ref={printSource} aria-hidden="true">
         <article className="thermal-slip thermal-80 audit-slip">
           <header><strong>SI Ledger</strong><div>Warehouse audit</div><div>{date}</div></header>
           <dl>{totals.map(total => <div key={total.label}><dt>{total.label}<small>{total.detail}</small></dt><dd>{money(total.amount)}</dd></div>)}</dl>
-          <p>{rows.length - pending} counted · {pending} pending</p>
+          <p>{counts}</p>
           <h2>{filter}</h2>
-          {visible.length === 0 ? <p>No items in this view.</p> : <ul>{visible.map(row => {
-            const delta = difference(row);
-            return <li key={row.sku}>
-              <strong>{row.name}</strong>
-              <div>{row.sku}</div>
-              <div>Expected {row.expected.toLocaleString()} · Counted {row.counted?.toLocaleString() ?? '—'}</div>
-              <div className="audit-slip-result"><span>{status(row)}{delta ? ` · ${delta > 0 ? '+' : ''}${delta.toLocaleString()} units` : ''}</span>{delta !== null && <strong>{money(delta * row.cost)}</strong>}</div>
-            </li>;
-          })}</ul>}
+          {receiptRows.length === 0 ? <p>No items in this view.</p> : <ul>{receiptRows.map(row => <li key={row.sku}>
+            <strong>{row.name}</strong>
+            <div>{row.sku}</div>
+            <div>{row.counts}</div>
+            <div className="audit-slip-result"><span>{row.result}</span>{row.amount && <strong>{row.amount}</strong>}</div>
+          </li>)}</ul>}
         </article>
       </div>, document.body)}
     </>}

@@ -1,3 +1,4 @@
+import { download } from './download';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpDown, ArrowUpRight, Banknote, BookOpen, CalendarDays, Camera, Maximize, Minimize, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Boxes, Clock3, CreditCard, Download, Ellipsis, FileCheck2, FileText, Fingerprint, HelpCircle, Image, Landmark, LayoutDashboard, ListFilter, LockKeyhole, MapPin, Menu, MoreHorizontal, Pencil, Plus, Printer, RefreshCw, Route, Search, Settings, Shield, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, Store, Trash2, Upload, Wallet, Wifi, WifiOff, X } from 'lucide-react';
@@ -579,7 +580,6 @@ function Correction({invoice,onClose,onSave}:{invoice:InvoiceView;onClose:()=>vo
  </Modal>
 }
 
-function download(blob:Blob,name:string){const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 function exportCSV(data:LedgerData,date:string,route:string,agency:string){
  const r=buildReport(data,date,{route:route||undefined});
  const rows=[['Saman Indika Ledger',agency],['Date',date],['Route',route||'All routes'],...(r.salesTotalTooLow?[['Review','Daily sales total is below the recorded invoice value. Figures use recorded invoices.']]:[]),['Metric','LKR'],...([[r.dailySales&&!r.salesTotalTooLow?'Total sales':'Recorded invoice value',r.invoiceValue],['New credit',r.newCredit],['Cash from sales',r.cashFromInvoices],['Cheques from sales',r.salesCheques],['Balance collections cash',r.cashFromCollections],['Expected cash',r.expectedCash],['Counted cash',r.physicalCash],['Difference',r.difference],['Cheques received',r.chequesReceived],['Cheques deposited',r.chequesDeposited],['Cheques cleared',r.chequesCleared],['Cheques returned',r.chequesReturned],['Original expected cash',r.originalClose?.snapshot.expectedCash??null]] as const).map(([k,n])=>[k,n===null?'':(n/100).toFixed(2)]),[],['Correction date','Operator','Invoice ID','Reason'],...r.corrections.map(e=>[e.date,e.operatorId,e.targetId,e.reason])];
