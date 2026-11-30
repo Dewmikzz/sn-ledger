@@ -33,7 +33,7 @@ export function LorryLoadReceipt({ receipt, costs, onClose }: { receipt: LoadRec
       await downloadThermalReport({
         title: 'Warehouse to Lorry', date, scope: 'Loaded items', counts: summary,
         totals: [{ label: 'Load ' + reference, detail: '', amount: '' }], rows,
-      }, 'lorry-load-' + reference + '-80mm', 'png');
+      }, 'lorry-load-' + reference + '-80mm');
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not export this load.');
     } finally {

@@ -7,7 +7,10 @@ import { Field, Modal } from './forms';
 import { loadSize, type DatedLoadLine } from './stockLoad';
 import { getStockLoadsByDate } from './stockStore';
 import type { LedgerMode } from './store';
-import { downloadThermalReport, type ThermalExportFormat } from './thermalReportExport';
+import { downloadA4LoadReport } from './loadA4Report';
+import { downloadThermalReport } from './thermalReportExport';
+
+type ExportFormat = 'pdf' | 'png';
 
 const displayDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'Asia/Colombo' });
 const displayTime = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'Asia/Colombo' });
@@ -15,7 +18,7 @@ const displayTime = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZ
 export function LorryLoadReports({ mode, onClose }: { mode: LedgerMode; onClose: () => void }) {
   const [date, setDate] = useState(businessDate);
   const [report, setReport] = useState<{ date: string; lines: DatedLoadLine[] } | null>(null);
-  const [pending, setPending] = useState<'search' | ThermalExportFormat | null>(null);
+  const [pending, setPending] = useState<'search' | ExportFormat | null>(null);
   const [error, setError] = useState('');
   const lines = report?.lines ?? [];
   const units = lines.reduce((sum, line) => sum + line.movement.units, 0);
@@ -44,19 +47,22 @@ export function LorryLoadReports({ mode, onClose }: { mode: LedgerMode; onClose:
     }
   }
 
-  async function exportReport(format: ThermalExportFormat) {
+  async function exportReport(format: ExportFormat) {
     if (!report || !lines.length || pending) return;
     setPending(format);
     setError('');
     try {
-      await downloadThermalReport({
+      const content = {
         title: 'Lorry load report',
         date: displayDate.format(new Date(report.date + 'T12:00:00+05:30')),
         scope: 'Warehouse to Lorry',
         counts: summary,
         totals: [],
         rows,
-      }, `lorry-load-report-${report.date}-80mm`, format);
+      };
+      const filename = 'lorry-load-report-' + report.date;
+      if (format === 'pdf') await downloadA4LoadReport(content, filename + '-a4');
+      else await downloadThermalReport(content, filename + '-80mm');
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not export the load report.');
     } finally {
@@ -81,7 +87,7 @@ export function LorryLoadReports({ mode, onClose }: { mode: LedgerMode; onClose:
     {report && lines.length > 0 && <div className="modal-footer audit-actions">
       <CopyLoadMessage key={report.date} value={loadWhatsAppMessage(lines)}/>
       <button type="button" className="button secondary" disabled={!!pending} onClick={() => void exportReport('png')}><Download size={17}/>{pending === 'png' ? 'Creating PNG…' : 'Export 80 mm PNG'}</button>
-      <button type="button" className="button primary" disabled={!!pending} onClick={() => void exportReport('pdf')}><FileText size={17}/>{pending === 'pdf' ? 'Creating PDF…' : 'Export 80 mm PDF'}</button>
+      <button type="button" className="button primary" disabled={!!pending} onClick={() => void exportReport('pdf')}><FileText size={17}/>{pending === 'pdf' ? 'Creating PDF…' : 'Export A4 PDF'}</button>
     </div>}
   </Modal>;
 }
