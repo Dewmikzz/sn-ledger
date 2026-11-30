@@ -1,3 +1,5 @@
+import { CopyLoadMessage } from './CopyLoadMessage';
+import { loadWhatsAppMessage } from './loadWhatsApp';
 import { createPortal } from 'react-dom';
 import { useRef, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
@@ -48,6 +50,7 @@ export function LorryLoadReceipt({ receipt, onClose }: { receipt: LoadReceipt; o
     </div>
     <div className="modal-footer audit-actions">
       {error && <p role="alert" className="error-text">{error}</p>}
+      <CopyLoadMessage value={loadWhatsAppMessage(receipt.lines)}/>
       <button type="button" className="button secondary" disabled={exporting} onClick={() => void exportImage()}><Download size={17}/>{exporting ? 'Creating PNG…' : 'Export 80 mm PNG'}</button>
       <button type="button" className="button primary" onClick={() => printThermalSlip(source.current)}><Printer size={17}/>Print 80 mm</button>
     </div>

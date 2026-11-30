@@ -1,3 +1,5 @@
+import { CopyLoadMessage } from './CopyLoadMessage';
+import { loadWhatsAppMessage } from './loadWhatsApp';
 import { useState, type FormEvent } from 'react';
 import { Download, FileText } from 'lucide-react';
 import { businessDate } from './domain';
@@ -76,7 +78,8 @@ export function LorryLoadReports({ mode, onClose }: { mode: LedgerMode; onClose:
         </li>)}</ul>
       </>)}
     </div>
-    {lines.length > 0 && <div className="modal-footer audit-actions">
+    {report && lines.length > 0 && <div className="modal-footer audit-actions">
+      <CopyLoadMessage key={report.date} value={loadWhatsAppMessage(lines)}/>
       <button type="button" className="button secondary" disabled={!!pending} onClick={() => void exportReport('png')}><Download size={17}/>{pending === 'png' ? 'Creating PNG…' : 'Export 80 mm PNG'}</button>
       <button type="button" className="button primary" disabled={!!pending} onClick={() => void exportReport('pdf')}><FileText size={17}/>{pending === 'pdf' ? 'Creating PDF…' : 'Export 80 mm PDF'}</button>
     </div>}
