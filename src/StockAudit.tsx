@@ -8,15 +8,12 @@ import { Modal } from './forms';
 import { money } from './domain';
 import { watchStockAudit, type StockAuditReport, type StockAuditRow } from './stockStore';
 import type { LedgerMode } from './store';
+import { auditDifference } from './stockVariance';
 
 const auditDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
 
 type Filter = 'Differences' | 'Extra' | 'Missing' | 'Pending' | 'All items';
 const filters: Filter[] = ['Differences', 'Extra', 'Missing', 'Pending', 'All items'];
-
-function difference(row: StockAuditRow) {
-  return row.counted === null ? null : row.counted - row.expected;
-}
 
 function status(row: StockAuditRow) {
   if (row.counted === null) return 'Pending';
@@ -51,7 +48,7 @@ export function StockAudit({ mode, onClose }: { mode: LedgerMode; onClose: () =>
 
   const counts = `${rows.length - pending} counted · ${pending} pending`;
   const receiptRows = visible.map(row => {
-    const delta = difference(row);
+    const delta = auditDifference(row);
     return {
       name: row.name,
       sku: row.sku,
@@ -93,7 +90,7 @@ export function StockAudit({ mode, onClose }: { mode: LedgerMode; onClose: () =>
           {filters.map(option => <button key={option} type="button" className={filter === option ? 'button primary' : 'button secondary'} aria-pressed={filter === option} onClick={() => setFilter(option)}>{option}</button>)}
         </div>
         {visible.length === 0 ? <p>No items in this view.</p> : <ul className="stock-history audit-rows">{visible.map(row => {
-          const delta = difference(row);
+          const delta = auditDifference(row);
           const summary = status(row);
           return <li key={row.sku}><div><strong>{row.name}</strong><p>{row.sku} · Expected {row.expected.toLocaleString()} · Counted {row.counted?.toLocaleString() ?? '—'}</p></div>
             <div><strong className={summary === 'Missing' ? 'red-text' : summary === 'Extra' ? 'green-text' : ''}>{summary}{delta ? ` · ${delta > 0 ? '+' : ''}${delta.toLocaleString()}` : ''}</strong>

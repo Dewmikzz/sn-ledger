@@ -8,6 +8,7 @@ import { LorryLoadReceipt } from './LorryLoadReceipt';
 import { loadGroupSize, type LoadJob, type LoadLine, type LoadReceipt } from './stockLoad';
 import { findSavedStockLoads, saveStockLoadGroup } from './stockStore';
 import type { LedgerMode } from './store';
+import { StockVariance, type StockVariances } from './stockVariance';
 
 type Counts = Pick<StockMovementInput, 'boxes' | 'packs' | 'loose'>;
 type Draft = Record<string, Record<keyof Counts, string>>;
@@ -29,7 +30,7 @@ function loadInput(id: string, counts: Draft[string]): StockMovementInput {
   };
 }
 
-export function LorryLoad({ items, mode, online, onBack }: { items: StockItem[]; mode: LedgerMode; online: boolean; onBack: () => void }) {
+export function LorryLoad({ items, variances, mode, online, onBack }: { items: StockItem[]; variances: StockVariances; mode: LedgerMode; online: boolean; onBack: () => void }) {
   const prefix = `si-ledger:lorry-load:${firebaseProjectId}:${agencyId}:${mode}`;
   const jobKey = prefix + ':active';
   const receiptKey = prefix + ':receipts';
@@ -164,7 +165,7 @@ export function LorryLoad({ items, mode, online, onBack }: { items: StockItem[];
         {!candidates.length && <p>No available items match your search.</p>}
         {matching.length > candidates.length && <p className="field-help">Showing {candidates.length} of {matching.length}. Search to find more items.</p>}
         <ul className="stock-history">{candidates.map(item => <li key={item.id}>
-          <div><strong>{item.name}</strong><p>{item.sku && item.sku + ' · '}{item.quantity.toLocaleString()} available</p></div>
+          <div><strong>{item.name}</strong><p>{item.sku && item.sku + ' · '}{item.quantity.toLocaleString()} available</p><StockVariance sku={item.sku} variances={variances}/></div>
           <button type="button" className="icon-button" aria-label={'Add ' + item.name} onClick={() => setDraft(current => ({ ...current, [item.id]: blank }))}><Plus size={18}/></button>
         </li>)}</ul>
       </section>
@@ -182,7 +183,7 @@ export function LorryLoad({ items, mode, online, onBack }: { items: StockItem[];
             catch { /* The form reports invalid quantities before saving. */ }
           }
           return <div className="lorry-load-row" key={id}>
-            <header><div><strong>{item?.name ?? 'Unavailable item'}</strong><p>{item?.quantity.toLocaleString() ?? '0'} available</p></div>
+            <header><div><strong>{item?.name ?? 'Unavailable item'}</strong><p>{item?.quantity.toLocaleString() ?? '0'} available</p>{item && <StockVariance sku={item.sku} variances={variances}/>}</div>
               <button type="button" className="icon-button" aria-label={'Remove ' + (item?.name ?? 'item')} onClick={() => setDraft(current => {
                 const next = { ...current }; delete next[id]; return next;
               })}><X size={17}/></button>

@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, Boxes, ClipboardCheck, Package, Pencil, Plus, Search, Truck, Warehouse } from 'lucide-react';
 import { money, newId } from './domain';
 import { ActionForm, Field, Modal } from './forms';
 import { MAX_PACKAGE_SIZE, MAX_STOCK, stockDetails, stockMovementLabels, stockNumber, stockUnits, type StockItem, type StockMovement, type StockMovementKind } from './inventory';
-import { saveStockItem, saveStockMovement, watchStock, watchStockHistory } from './stockStore';
+import { saveStockItem, saveStockMovement, watchStock, watchStockAudit, watchStockHistory, type StockAuditReport } from './stockStore';
 import { StockAudit } from './StockAudit';
 import { LorryLoad } from './LorryLoad';
+import { StockVariance, stockVariances, type StockVariances } from './stockVariance';
 import type { LedgerMode } from './store';
 
 type StockView = { type: 'details'; id: string } | { type: 'edit'; item?: StockItem } | { type: 'movement'; item: StockItem; kind: StockMovementKind } | { type: 'audit' };
@@ -80,14 +81,14 @@ function MovementForm({ mode, item, kind, onClose, onSave }: { mode: LedgerMode;
   </Modal>;
 }
 
-function ItemDetails({ item, mode, writable, onMove, onEdit, onClose }: { item: StockItem; mode: LedgerMode; writable: boolean; onMove: (kind: StockMovementKind) => void; onEdit: () => void; onClose: () => void }) {
+function ItemDetails({ item, mode, variances, writable, onMove, onEdit, onClose }: { item: StockItem; mode: LedgerMode; variances: StockVariances; writable: boolean; onMove: (kind: StockMovementKind) => void; onEdit: () => void; onClose: () => void }) {
   const [history, setHistory] = useState<(StockMovement & { recordedAt: string })[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => watchStockHistory(mode, item.id, setHistory, problem => setError(problem.message)), [mode, item.id]);
   return <Modal title={item.name} subtitle={[item.sku, labelPackaging(item)].filter(Boolean).join(' · ')} onClose={onClose} wide>
     <div className="modal-body">
       <div className="stock-detail-metrics">
-        <div><span>Warehouse</span><strong>{item.quantity.toLocaleString()} units</strong></div>
+        <div><span>Warehouse</span><strong>{item.quantity.toLocaleString()} units</strong><StockVariance sku={item.sku} variances={variances}/></div>
         <div><span>Lorry</span><strong>{(item.lorryQuantity ?? 0).toLocaleString()} units</strong></div>
         <div><span>Stock cost / unit</span><strong>{price(item.costPrice)}</strong></div>
         <div><span>Selling price / unit</span><strong>{price(item.sellingPrice)}</strong></div>
@@ -114,17 +115,20 @@ function ItemDetails({ item, mode, writable, onMove, onEdit, onClose }: { item: 
 
 export function Stock({ mode, online, notify }: { mode: LedgerMode; online: boolean; notify: (message: string) => void }) {
   const [items, setItems] = useState<StockItem[] | null>(null);
+  const [audit, setAudit] = useState<StockAuditReport | null>(null);
+  const variances = useMemo(() => stockVariances(audit), [audit]);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [loadingLorry, setLoadingLorry] = useState(false);
   const [view, setView] = useState<StockView | null>(null);
   const writable = mode === 'demo' || online;
   useEffect(() => watchStock(mode, data => { setItems(data); setError(''); }, problem => setError(problem.message)), [mode]);
+  useEffect(() => watchStockAudit(mode, setAudit, () => setAudit(null)), [mode]);
   const all = items ?? [];
   const query = search.trim().toLowerCase();
   const filtered = all.filter(item => `${item.name} ${item.sku}`.toLowerCase().includes(query)).sort((a, b) => a.name.localeCompare(b.name));
   const selected = all.find(item => item.id === (view?.type === 'details' ? view.id : undefined));
-  if (loadingLorry) return <LorryLoad items={all} mode={mode} online={online} onBack={() => setLoadingLorry(false)}/>;
+  if (loadingLorry) return <LorryLoad items={all} variances={variances} mode={mode} online={online} onBack={() => setLoadingLorry(false)}/>;
   function showDetails(id: string) { setView({ type: 'details', id }); }
   return <>
     {!writable && <p className="notice amber">Reconnect to view current inventory and record stock changes.</p>}
@@ -144,7 +148,7 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
         <div className="stock-table-heading"><span>Item</span><span>Warehouse</span><span>Lorry</span></div>
         {filtered.map(item => <button key={item.id} type="button" className="stock-item-row" onClick={() => showDetails(item.id)}>
           <span><strong>{item.name}</strong><small>{[item.sku, labelPackaging(item)].filter(Boolean).join(' · ')}</small></span>
-          <span><small className="stock-mobile-label">Warehouse</small><strong>{item.quantity.toLocaleString()} units</strong></span>
+          <span><small className="stock-mobile-label">Warehouse</small><strong>{item.quantity.toLocaleString()} units</strong><StockVariance sku={item.sku} variances={variances}/></span>
           <span><small className="stock-mobile-label">Lorry</small><strong>{(item.lorryQuantity ?? 0).toLocaleString()} units</strong></span>
         </button>)}
       </div> : <div className="stock-empty"><Package size={25}/><h3>{all.length ? 'No matching items' : 'No stock items yet'}</h3><p>{all.length ? 'Try another item name or SKU.' : 'Add an item to set its prices and pack or box quantities.'}</p></div>}
@@ -152,6 +156,6 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
     {view?.type === 'audit' && <StockAudit mode={mode} onClose={() => setView(null)}/>}
     {view?.type === 'edit' && <EditItem mode={mode} item={view.item} onClose={() => view.item ? showDetails(view.item.id) : setView(null)} onSave={id => { showDetails(id); notify('Item saved.'); }}/>}
     {view?.type === 'movement' && <MovementForm mode={mode} item={view.item} kind={view.kind} onClose={() => showDetails(view.item.id)} onSave={() => { showDetails(view.item.id); notify('Stock updated.'); }}/>}
-    {selected && <ItemDetails key={selected.id} item={selected} mode={mode} writable={writable} onClose={() => setView(null)} onEdit={() => setView({ type: 'edit', item: selected })} onMove={kind => setView({ type: 'movement', item: selected, kind })}/>}
+    {selected && <ItemDetails key={selected.id} item={selected} variances={variances} mode={mode} writable={writable} onClose={() => setView(null)} onEdit={() => setView({ type: 'edit', item: selected })} onMove={kind => setView({ type: 'movement', item: selected, kind })}/>}
   </>;
 }
