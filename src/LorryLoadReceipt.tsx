@@ -1,15 +1,12 @@
 import { createPortal } from 'react-dom';
 import { useRef, useState } from 'react';
 import { Download, Printer } from 'lucide-react';
-import { zipSync } from 'fflate';
-import { createThermalPng } from './thermalPng';
-import { download } from './download';
+import { downloadThermalReport } from './thermalReportExport';
 import { Modal } from './forms';
 import { printThermalSlip } from './thermalPrint';
 import { loadSize, type LoadReceipt } from './stockLoad';
 
 const receiptDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Colombo' });
-const receiptPageSize = 65;
 
 export function LorryLoadReceipt({ receipt, onClose }: { receipt: LoadReceipt; onClose: () => void }) {
   const source = useRef<HTMLDivElement>(null);
@@ -31,23 +28,10 @@ export function LorryLoadReceipt({ receipt, onClose }: { receipt: LoadReceipt; o
     setError('');
     setExporting(true);
     try {
-      const base = `lorry-load-${reference}-80mm`;
-      const pageCount = Math.ceil(rows.length / receiptPageSize);
-      const makeImage = (page: number) => createThermalPng({
-        title: 'Warehouse to Lorry', date, scope: pageCount === 1 ? 'Loaded items' : `Loaded items · ${page + 1}/${pageCount}`,
-        counts: summary, totals: [{ label: 'Load ' + reference, detail: '', amount: '' }],
-        rows: rows.slice(page * receiptPageSize, (page + 1) * receiptPageSize),
-      });
-      if (pageCount === 1) {
-        download(await makeImage(0), base + '.png');
-        return;
-      }
-      const parts: Record<string, Uint8Array<ArrayBuffer>> = {};
-      for (let page = 0; page < pageCount; page++) {
-        const part = await makeImage(page);
-        parts[`${base}-${page + 1}.png`] = new Uint8Array(await part.arrayBuffer());
-      }
-      download(new Blob([Uint8Array.from(zipSync(parts, { level: 0 }))], { type: 'application/zip' }), base + '.zip');
+      await downloadThermalReport({
+        title: 'Warehouse to Lorry', date, scope: 'Loaded items', counts: summary,
+        totals: [{ label: 'Load ' + reference, detail: '', amount: '' }], rows,
+      }, 'lorry-load-' + reference + '-80mm', 'png');
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Could not export this load.');
     } finally {

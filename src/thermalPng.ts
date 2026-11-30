@@ -1,4 +1,4 @@
-type Receipt = {
+export type ThermalReceipt = {
   title: string;
   date: string;
   scope: string;
@@ -49,7 +49,7 @@ async function withPrintDensity(blob: Blob) {
   return new Blob(parts, { type: 'image/png' });
 }
 
-export async function createThermalPng(receipt: Receipt) {
+export async function createThermalPng(receipt: ThermalReceipt) {
   const canvas = document.createElement('canvas');
   const drawing = canvas.getContext('2d');
   if (!drawing) throw new Error('Image export is unavailable in this browser.');

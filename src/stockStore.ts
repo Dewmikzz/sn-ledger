@@ -1,8 +1,8 @@
-import { collection, doc, getDocFromServer, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, type Timestamp } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, Timestamp, where } from 'firebase/firestore';
 import { agencyId, firebaseAuth, firestore } from './firebase';
 import { newStockItem, stockMovement, validStockDetails, type StockDetails, type StockItem, type StockMovement, type StockMovementInput } from './inventory';
 import type { LedgerMode } from './store';
-import { loadedLine, loadGroupSize, type LoadLine, type LoadedLine } from './stockLoad';
+import { loadedLine, loadDateBounds, loadGroupSize, type DatedLoadLine, type LoadLine, type LoadedLine } from './stockLoad';
 
 export type StockAuditRow = { sku: string; name: string; expected: number; counted: number | null; cost: number };
 export type StockAuditReport = { date: string; rows: StockAuditRow[] };
@@ -201,4 +201,38 @@ export async function findSavedStockLoads(mode: LedgerMode, id: string, lines: L
     return match.exists() ? loadedLine(item, match.data() as StockMovement) : null;
   }));
   return saved.filter(line => line !== null);
+}
+
+export async function getStockLoadsByDate(mode: LedgerMode, date: string): Promise<DatedLoadLine[]> {
+  const bounds = loadDateBounds(date);
+  const result: DatedLoadLine[] = [];
+  if (mode === 'demo') {
+    const { items, history } = readDemo();
+    for (const item of items) {
+      for (const { recordedAt, ...move } of history[item.id] ?? []) {
+        const instant = Date.parse(recordedAt);
+        if (move.kind === 'load' && instant >= bounds.start && instant < bounds.end) {
+          result.push({ ...loadedLine(item, move), recordedAt });
+        }
+      }
+    }
+  } else {
+    requireOnlineStock();
+    const items = await getDocsFromServer(stockCollection());
+    const start = Timestamp.fromMillis(bounds.start);
+    const end = Timestamp.fromMillis(bounds.end);
+    for (let index = 0; index < items.docs.length; index += 20) {
+      const chunks = await Promise.all(items.docs.slice(index, index + 20).map(async item => {
+        const history = query(collection(item.ref, 'movements'), where('createdAt', '>=', start), where('createdAt', '<', end));
+        const snapshot = await getDocsFromServer(history);
+        const data = item.data() as StockItem;
+        return snapshot.docs.flatMap(document => {
+          const { createdAt, ...move } = document.data() as StockMovement & { createdAt: Timestamp };
+          return move.kind === 'load' ? [{ ...loadedLine(data, move), recordedAt: createdAt.toDate().toISOString() }] : [];
+        });
+      }));
+      for (const chunk of chunks) result.push(...chunk);
+    }
+  }
+  return result.sort((a, b) => a.recordedAt.localeCompare(b.recordedAt) || a.name.localeCompare(b.name) || a.movement.id.localeCompare(b.movement.id));
 }

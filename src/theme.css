@@ -642,3 +642,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .stock-variance span {font-size:inherit;font-weight:500;color:inherit;margin-right:3px}
 .stock-variance-extra,.stock-detail-metrics .stock-variance-extra {background:#dff5e8;color:#205b3b}
 .stock-variance-missing,.stock-detail-metrics .stock-variance-missing {background:#fbe9e9;color:#982b39}
+
+.lorry-load-tools,.load-report-filter {display:flex;flex-wrap:wrap;gap:8px}
+.lorry-load-tools {justify-content:flex-end}
+.load-report-filter {align-items:flex-end;margin-bottom:12px}
+.load-report-filter .field {margin:0}

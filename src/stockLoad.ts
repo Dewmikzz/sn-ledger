@@ -19,3 +19,13 @@ export function loadSize(line: LoadedLine) {
     loose ? `${loose} loose` : '',
   ].filter(Boolean).join(' · ');
 }
+
+export type DatedLoadLine = LoadedLine & { recordedAt: string };
+
+export function loadDateBounds(date: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Choose a valid load date.');
+  const check = Date.parse(date + 'T00:00:00Z');
+  if (!Number.isFinite(check) || new Date(check).toISOString().slice(0, 10) !== date) throw new Error('Choose a valid load date.');
+  const start = Date.parse(date + 'T00:00:00+05:30');
+  return { start, end: start + 86_400_000 };
+}

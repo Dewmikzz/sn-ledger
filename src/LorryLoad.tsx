@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { ChevronLeft, Plus, Search, Truck, X } from 'lucide-react';
+import { ChevronLeft, FileText, Plus, Search, Truck, X } from 'lucide-react';
 import { newId } from './domain';
 import { agencyId, firebaseProjectId } from './firebase';
 import { Field } from './forms';
 import { MAX_STOCK, stockMovement, stockNumber, stockUnits, type StockItem, type StockMovementInput } from './inventory';
 import { LorryLoadReceipt } from './LorryLoadReceipt';
+import { LorryLoadReports } from './LorryLoadReports';
 import { loadGroupSize, type LoadJob, type LoadLine, type LoadReceipt } from './stockLoad';
 import { findSavedStockLoads, saveStockLoadGroup } from './stockStore';
 import type { LedgerMode } from './store';
@@ -36,6 +37,7 @@ export function LorryLoad({ items, variances, mode, online, onBack }: { items: S
   const receiptKey = prefix + ':receipts';
   const [job, setJob] = useState(() => stored<LoadJob | null>(jobKey, null));
   const [receipts, setReceipts] = useState(() => stored<LoadReceipt[]>(receiptKey, []));
+  const [reportsOpen, setReportsOpen] = useState(false);
   const [receipt, setReceipt] = useState<LoadReceipt | null>(null);
   const [draft, setDraft] = useState<Draft>({});
   const [search, setSearch] = useState('');
@@ -145,7 +147,10 @@ export function LorryLoad({ items, variances, mode, online, onBack }: { items: S
   return <div className="lorry-load">
     <div className="lorry-load-heading">
       <div><h2>Load lorry</h2><p>Move stock from Warehouse to Lorry.</p></div>
-      <button type="button" className="button secondary" onClick={onBack} disabled={busy}><ChevronLeft size={17}/>Inventory</button>
+      <div className="lorry-load-tools">
+        <button type="button" className="button secondary" disabled={busy} onClick={() => setReportsOpen(true)}><FileText size={17}/>Load reports</button>
+        <button type="button" className="button secondary" onClick={onBack} disabled={busy}><ChevronLeft size={17}/>Inventory</button>
+      </div>
     </div>
     {error && <p className="notice error" role="alert">{error}</p>}
     {job ? <section className="panel lorry-load-pending">
@@ -205,6 +210,7 @@ export function LorryLoad({ items, variances, mode, online, onBack }: { items: S
         <button type="button" className="button secondary" onClick={() => setReceipt(saved)}>View receipt</button>
       </li>)}</ul>
     </section>}
+    {reportsOpen && <LorryLoadReports mode={mode} onClose={() => setReportsOpen(false)}/>}
     {receipt && <LorryLoadReceipt key={receipt.id} receipt={receipt} onClose={() => setReceipt(null)}/>}
   </div>;
 }
