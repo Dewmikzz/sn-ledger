@@ -12,7 +12,6 @@ import { clearPhotos, exportPhotos, restorePhotos, getPhoto, listPhotos, savePho
 import type { PhotoRecord } from './photos';
 import { EntryForm } from './EntryForm';
 import { SlideUnlock } from './SlideUnlock';
-import { PinKeypad } from './PinKeypad';
 import { useLedgerHistory } from './useLedgerHistory';
 import { ActionForm, Field, Modal } from './forms';
 import { Stock } from './Stock';
@@ -392,7 +391,6 @@ function Login({mode,settings,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;s
  const [bioSupported,setBioSupported]=useState(false);
  const [bioEnrolled,setBioEnrolled]=useState(false);
  const [enableBio,setEnableBio]=useState(false);
- const [pinDigits,setPinDigits]=useState('');
  const available=mode==='demo'||hasIdentity;
  const pinExists=hasPin(mode,profile);
 
@@ -402,11 +400,6 @@ function Login({mode,settings,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;s
    if(avail)setBioEnrolled(isBiometricsEnrolled(mode,profile));
   });
  },[mode,profile]);
-
- function pressPinKey(key:string) {
-  setError('');
-  setPinDigits(value=>key==='Backspace'?value.slice(0,-1):value.length<6?value+key:value);
- }
 
  const handleBiometricUnlock=async()=>{
   setChecking(true);
@@ -426,33 +419,22 @@ function Login({mode,settings,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;s
     <div className="lock-brand"><img src="/icons/ledger-mark-192.png" width="36" height="36" alt=""/><span>SI Ledger</span></div>
     <span className="lock-header-access"><LockKeyhole size={15}/>Owner access</span>
    </header>
-   <div className={`lock-content${available&&pinExists?' lock-content-keypad':''}`}>
+   <div className="lock-content">
    <div className="lock-intro">
     <h1 id="lock-title">{settings.agency}</h1>
     <p>{available?(pinExists?'Enter your six-digit Owner PIN.':'Create a six-digit PIN for this device.'):'Set up this device to open your ledger.'}</p>
    </div>
    {available?(
     <div className="lock-body">
-     <form aria-busy={checking} onKeyDown={e=>{
-      if(!pinExists||checking||e.altKey||e.ctrlKey||e.metaKey)return;
-      if(e.key==='Enter'&&e.target instanceof HTMLElement&&e.target.classList.contains('pin-keypad')){
-       e.preventDefault();
-       if(pinDigits.length===6)e.currentTarget.requestSubmit();
-       return;
-      }
-      if(!/^[0-9]$/.test(e.key)&&e.key!=='Backspace')return;
+     <form aria-busy={checking} onSubmit={async e=>{
       e.preventDefault();
-      pressPinKey(e.key);
-     }} onSubmit={async e=>{
-      e.preventDefault();
-      if(checking||(pinExists&&pinDigits.length!==6))return;
+      if(checking)return;
       const f=new FormData(e.currentTarget);
-      const pin=pinExists?pinDigits:String(f.get('pin'));
+      const pin=String(f.get('pin'));
       setChecking(true);
       setError('');
       try{
        if(pinExists){
-        setPinDigits('');
         const result=await verifyPin(mode,profile,pin);
         if(!result.ok)throw new Error(result.retryAfterSeconds?('Try again in '+result.retryAfterSeconds+' seconds.'):'Incorrect PIN.');
        }else{
@@ -467,14 +449,14 @@ function Login({mode,settings,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;s
        setError((err as Error).message);
       }finally{setChecking(false)}
      }}>
-      {pinExists?<PinKeypad length={pinDigits.length} disabled={checking} onKey={pressPinKey}/>:<>
-       <Field label="Create owner PIN"><input id="owner-pin" name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete="new-password"/></Field>
-       <Field label="Confirm PIN"><input id="owner-pin-confirm" name="confirm" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete="new-password"/></Field>
-      </>}
+      <Field label={pinExists?'Owner PIN':'Create owner PIN'}>
+       <input id="owner-pin" name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete={pinExists?'current-password':'new-password'} aria-invalid={error?true:undefined} aria-describedby={error?'lock-error':undefined}/>
+      </Field>
+      {!pinExists&&<Field label="Confirm PIN"><input id="owner-pin-confirm" name="confirm" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoComplete="new-password"/></Field>}
       {bioSupported&&!bioEnrolled&&pinExists&&<label className="check-field lock-option"><input type="checkbox" checked={enableBio} onChange={e=>setEnableBio(e.target.checked)}/>Enable biometric unlock</label>}
       {error&&<p id="lock-error" role="alert" className="error-text">{error}</p>}
 
-      {pinExists?<SlideUnlock checking={checking} disabled={pinDigits.length!==6}/>:<button type="submit" className="button primary full" disabled={checking}>{checking?'Verifying…':'Create PIN and unlock'}<ArrowUpRight size={17} aria-hidden="true"/></button>}
+      {pinExists?<SlideUnlock checking={checking}/>:<button type="submit" className="button primary full" disabled={checking}>{checking?'Verifying…':'Create PIN and unlock'}<ArrowUpRight size={17} aria-hidden="true"/></button>}
      </form>
     </div>
    ):(
