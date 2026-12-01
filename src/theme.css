@@ -654,11 +654,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .entry-modal .modal-header {padding-top:max(12px,env(safe-area-inset-top))}
 }
 @media screen and (min-width:1100px) {
-  body:has(.ledger-shell) #root {display:flow-root}
-
-  .ledger-shell {max-width:1550px;margin:clamp(12px,2.4vw,35px) auto;width:calc(100% - clamp(24px,5vw,75px));min-height:calc(100dvh - clamp(24px,4.8vw,70px));border:1px solid #ffffffb0;border-radius:22px;box-shadow:0 20px 55px #243b811f}
-  .ledger-shell .sidebar {align-self:start;top:clamp(12px,2.4vw,35px);height:calc(100dvh - clamp(24px,4.8vw,70px));border-radius:21px 0 0 21px}
-  .ledger-shell .topbar {border-radius:0 21px 0 0}
   .ledger-shell .workspace-page {padding-top:22px}
 }
 @media screen and (prefers-reduced-motion:no-preference) {
