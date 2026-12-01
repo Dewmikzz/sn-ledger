@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import webpush from 'web-push';
 import { scheduledReminders } from '../src/pushSchedule';
 import type { LedgerEvent, Shop } from '../src/domain';
@@ -79,6 +80,35 @@ async function main() {
   }
 
   const subscriptions = await list('pushDevices');
+  if (process.argv.includes('--test')) {
+    const eligible: Subscription[] = [];
+    for (const doc of subscriptions) {
+      const uid = encodeURIComponent(doc.name.split('/').at(-1)!);
+      const profile = await request<WireDoc>('devices/' + uid);
+      const subscription = decodeFields(doc.fields) as unknown as Subscription;
+      if (profile && decodeFields(profile.fields).active === true && isPushEndpoint(subscription.endpoint)) {
+        eligible.push(subscription);
+      }
+    }
+    if (eligible.length !== 1) throw new Error('Test alerts require exactly one active phone subscription.');
+
+    webpush.setVapidDetails('https://ledger.pshycolab.com/', settings.vapid.publicKey, settings.vapid.privateKey);
+    const [{ endpoint, auth, p256dh }] = eligible;
+    const batch = randomUUID().slice(0, 8);
+    for (let number = 1; number <= 5; number++) {
+      const id = `test-${batch}-${number}`;
+      try {
+        await webpush.sendNotification({ endpoint, keys: { auth, p256dh } }, JSON.stringify({
+          id, title: `SI Ledger test ${number}/5`, body: 'Phone notification test.',
+        }), { TTL: 300, urgency: 'high', topic: id, timeout: 12_000 });
+      } catch (problem) {
+        const status = (problem as { statusCode?: number }).statusCode;
+        throw new Error(`Test stopped after ${number - 1} accepted alert(s). Push service ${status ? 'returned ' + status : 'did not respond successfully'}.`);
+      }
+      console.log(`Push service accepted test alert ${number}/5.`);
+    }
+    return;
+  }
   if (!subscriptions.length && !verify) {
     console.log('No phones have enabled reminders.');
     return;

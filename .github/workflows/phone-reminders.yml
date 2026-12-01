@@ -4,6 +4,14 @@ on:
   schedule:
     - cron: '30 * * * *'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Verify the sender or send five test alerts to the only active phone
+        type: choice
+        default: verify
+        options:
+          - verify
+          - test
 
 permissions:
   contents: read
@@ -26,8 +34,11 @@ jobs:
       - name: Prepare or send phone reminders
         env:
           SI_LEDGER_PUSH: ${{ secrets.SI_LEDGER_PUSH }}
+          REMINDER_MODE: ${{ inputs.mode }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && [ "$REMINDER_MODE" = "test" ]; then
+            npx --no-install tsx scripts/push-reminders.ts --test
+          elif [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             npx --no-install tsx scripts/push-reminders.ts --verify
           else
             npx --no-install tsx scripts/push-reminders.ts
