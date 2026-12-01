@@ -149,7 +149,7 @@ export function LorryLoad({ items, variances, mode, online, onBack }: { items: S
       <div><h2>Load lorry</h2><p>Move stock from Warehouse to Lorry.</p></div>
       <div className="lorry-load-tools">
         <button type="button" className="button secondary" disabled={busy} onClick={() => setReportsOpen(true)}><FileText size={17}/>Load reports</button>
-        <button type="button" className="button secondary" onClick={onBack} disabled={busy}><ChevronLeft size={17}/>Inventory</button>
+        <button type="button" className="button secondary" onClick={onBack} data-ledger-back="1" disabled={busy}><ChevronLeft size={17}/>Inventory</button>
       </div>
     </div>
     {error && <p className="notice error" role="alert">{error}</p>}

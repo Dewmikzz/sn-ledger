@@ -18,7 +18,7 @@ function labelPackaging(item: StockItem) {
 
 function EditItem({ mode, item, onClose, onSave }: { mode: LedgerMode; item?: StockItem; onClose: () => void; onSave: (id: string) => void }) {
   const [id] = useState(() => item?.id ?? newId());
-  return <Modal title={item ? 'Edit item' : 'Add stock item'} onClose={onClose}>
+  return <Modal backDepth={item ? 2 : 1} title={item ? 'Edit item' : 'Add stock item'} onClose={onClose}>
     <ActionForm label={item ? 'Save item' : 'Add item'} action={async form => {
       await saveStockItem(mode, id, stockDetails(form), item?.revision);
       onSave(id);
@@ -59,7 +59,7 @@ function MovementForm({ mode, item, kind, onClose, onSave }: { mode: LedgerMode;
     load: `Move stock from Warehouse to Lorry. Warehouse available: ${item.quantity.toLocaleString()} units.`,
     return: `Move unsold stock from Lorry back to Warehouse. Lorry available: ${lorry.toLocaleString()} units.`,
   };
-  return <Modal title={stockMovementLabels[kind]} subtitle={item.name} onClose={onClose}>
+  return <Modal backDepth={2} title={stockMovementLabels[kind]} subtitle={item.name} onClose={onClose}>
     <ActionForm label={`Save ${stockMovementLabels[kind].toLowerCase()}`} action={async form => {
       if (!Object.values(counts).some(value => value !== '')) throw new Error('Enter the quantity. For a stock count of zero, enter 0.');
       await saveStockMovement(mode, item, id, {

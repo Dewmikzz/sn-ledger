@@ -12,6 +12,7 @@ import { clearPhotos, exportPhotos, restorePhotos, getPhoto, listPhotos, savePho
 import type { PhotoRecord } from './photos';
 import { EntryForm } from './EntryForm';
 import { SlideUnlock } from './SlideUnlock';
+import { useLedgerHistory } from './useLedgerHistory';
 import { ActionForm, Field, Modal } from './forms';
 import { Stock } from './Stock';
 import { MonthlyReport } from './MonthlyReport';
@@ -258,9 +259,16 @@ export default function App(){
  const dailyReport=page==='reports'&&reportMode==='daily';
  const incomplete=!online||pendingCount>0||mode==='demo';
  const insightsWarning=mode==='demo'?'Demo · sample records only.':!online?'Offline · figures may be incomplete.':pendingCount?'Pending sync · figures may be incomplete.':'';
- if(!operator || (mode==='live'&&!identity))return <><Login key={mode} mode={mode} settings={settings} hasIdentity={!!identity} onUnlock={handleUnlock} onDemo={()=>switchMode('demo')} onEnroll={()=>setEnrolOpen(true)}/>{enrolOpen&&<Enroll onClose={()=>setEnrolOpen(false)} onDone={()=>{setEnrolOpen(false);switchMode('live');notify('Device set up. Use your Owner PIN to unlock.')}}/>}{toast&&<div className="toast"><Check size={18}/>{toast}</div>}</>;
+ const locked=!operator || (mode==='live'&&!identity);
+ useLedgerHistory(locked?'locked':JSON.stringify([page,page==='shops'?selectedShop:null,page==='reports'?reportMode:null]),view=>{
+  const [next,shop,report]=JSON.parse(view) as [Page,string|null,'daily'|'monthly'|null];
+  setPage(next);setSelectedShop(shop);setSearch('');setMenuOpen(false);
+  if(report)setReportMode(report);
+  window.scrollTo(0,0);
+ });
+ if(locked)return <><Login key={mode} mode={mode} settings={settings} hasIdentity={!!identity} onUnlock={handleUnlock} onDemo={()=>switchMode('demo')} onEnroll={()=>setEnrolOpen(true)}/>{enrolOpen&&<Enroll onClose={()=>setEnrolOpen(false)} onDone={()=>{setEnrolOpen(false);switchMode('live');notify('Device set up. Use your Owner PIN to unlock.')}}/>}{toast&&<div className="toast"><Check size={18}/>{toast}</div>}</>;
  return <div className="app-shell ledger-shell">
-  {menuOpen&&<button type="button" className="drawer-scrim" aria-label="Close menu" onClick={()=>setMenuOpen(false)}/>}
+  {menuOpen&&<button type="button" className="drawer-scrim" aria-label="Close menu" data-ledger-back="1" onClick={()=>setMenuOpen(false)}/>}
   <aside id="workspace-menu" className={`sidebar ${menuOpen?'mobile-open':''}`}>
    <a href="#today" className="brand" onClick={e=>{e.preventDefault();goto('today')}}><img className="ledger-brand-icon" src="/icons/ledger-mark-192.png" width="42" height="42" alt=""/><div><strong>SI Ledger</strong><span>SAMAN INDIKA</span></div></a>
    <nav>{navItems.map(({id,label,icon:Icon})=><button key={id} className={`nav-item ${page===id?'active':''}`} onClick={()=>goto(id)}><Icon size={19}/><span>{label}</span>{id==='cheques'&&derived.cheques.filter(c=>c.status==='received').length>0&&<span className="nav-count">{derived.cheques.filter(c=>c.status==='received').length}</span>}</button>)}</nav>
@@ -305,11 +313,11 @@ export default function App(){
   </nav>
   {dailyReport&&<ThermalPrintSource report={daily} agency={settings.agency} route={route} warning={insightsWarning}/>}
   {thermalOpen&&<Modal title="Thermal daily report" onClose={()=>setThermalOpen(false)}><ThermalReport report={daily} agency={settings.agency} route={route} warning={insightsWarning}/></Modal>}
-  {addChoice&&<Modal title="Add an entry" subtitle={formatDate(date)} onClose={()=>setAddChoice(false)}><div className="modal-body choice-list"><Field label="Entry date"><input type="date" value={date} onChange={event=>{if(event.target.value)setDate(event.target.value)}}/></Field><button onClick={()=>{setAddChoice(false);setSalesDraft({date,previous:derived.dailySales.get(date)})}}><span className="choice-icon"><Wallet size={25}/></span><span><b>Daily sales total</b><small>Enter the full sales total for the selected date.</small></span><ChevronRight size={20}/></button><button onClick={()=>{setAddChoice(false);setEntry({kind:'invoice'})}}><span className="choice-icon"><FileText size={25}/></span><span><b>Record invoice</b><small>Save a receipt, cash, cheques, and new credit.</small></span><ChevronRight size={20}/></button><button onClick={()=>{setAddChoice(false);setEntry({kind:'collection'})}}><span className="choice-icon blue"><Banknote size={25}/></span><span><b>Collect old balance</b><small>Apply a payment to outstanding invoices.</small></span><ChevronRight size={20}/></button></div></Modal>}
-  {entry&&<EntryForm kind={entry.kind} initialDate={date} initialShopId={entry.shopId} data={data} mode={mode} operatorId={operator} deviceId={deviceId} onSave={submit} onSaveShop={ledgerStore.saveShop} onClose={()=>setEntry(null)}/>}
+  {addChoice&&!entry&&!salesDraft&&<Modal title="Add an entry" subtitle={formatDate(date)} onClose={()=>setAddChoice(false)}><div className="modal-body choice-list"><Field label="Entry date"><input type="date" value={date} onChange={event=>{if(event.target.value)setDate(event.target.value)}}/></Field><button onClick={()=>setSalesDraft({date,previous:derived.dailySales.get(date)})}><span className="choice-icon"><Wallet size={25}/></span><span><b>Daily sales total</b><small>Enter the full sales total for the selected date.</small></span><ChevronRight size={20}/></button><button onClick={()=>setEntry({kind:'invoice'})}><span className="choice-icon"><FileText size={25}/></span><span><b>Record invoice</b><small>Save a receipt, cash, cheques, and new credit.</small></span><ChevronRight size={20}/></button><button onClick={()=>setEntry({kind:'collection'})}><span className="choice-icon blue"><Banknote size={25}/></span><span><b>Collect old balance</b><small>Apply a payment to outstanding invoices.</small></span><ChevronRight size={20}/></button></div></Modal>}
+  {entry&&<EntryForm backDepth={addChoice?2:1} kind={entry.kind} initialDate={date} initialShopId={entry.shopId} data={data} mode={mode} operatorId={operator} deviceId={deviceId} onSave={async event=>{await submit(event);setAddChoice(false)}} onSaveShop={ledgerStore.saveShop} onClose={()=>setEntry(null)}/>}
   {shopEditor&&<ShopForm shop={shopEditor==='new'?null:shopEditor} mode={mode} deviceId={deviceId} onClose={()=>setShopEditor(null)} onSave={async(s)=>{await ledgerStore.saveShop(s);setShopEditor(null);setSelectedShop(s.id);notify('Shop saved.')}} canDelete={shopEditor!=='new'&&!data.events.some(e=>e.shopId===shopEditor.id)} onDelete={()=>{const s=shopEditor as Shop;requirePin(`Delete ${s.name}`,async()=>{await ledgerStore.deleteShop(s.id);setShopEditor(null);setSelectedShop(null);notify('Shop deleted.');});}}/>}
   {pinPrompt&&<PinModal title={pinPrompt.title} subtitle={pinPrompt.subtitle} operator={pinProfile(mode)} mode={mode} onClose={()=>setPinPrompt(null)} onSuccess={()=>{const fn=pinPrompt.onSuccess;setPinPrompt(null);fn();}}/>}
-  {salesDraft&&<Modal title="Daily sales total" subtitle={formatDate(salesDraft.date)} onClose={()=>setSalesDraft(null)}>
+  {salesDraft&&<Modal backDepth={addChoice?2:1} title="Daily sales total" subtitle={formatDate(salesDraft.date)} onClose={()=>setSalesDraft(null)}>
    <ActionForm label="Save sales total" action={async form=>{
     const total=toMinor(String(form.get('sales')));
     const minimum=buildReport(data,salesDraft.date).itemizedSales;
@@ -319,6 +327,7 @@ export default function App(){
     setRoute('');
     goto('today');
     setSalesDraft(null);
+    setAddChoice(false);
     notify('Daily sales total saved.');
    }}>
     <Field label="Sales date"><input type="date" value={salesDraft.date} required onChange={event=>{
