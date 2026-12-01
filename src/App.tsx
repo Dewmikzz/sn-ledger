@@ -11,6 +11,7 @@ import { isBiometricsAvailable, isBiometricsEnrolled, registerBiometrics, verify
 import { clearPhotos, exportPhotos, restorePhotos, getPhoto, listPhotos, savePhoto } from './photos';
 import type { PhotoRecord } from './photos';
 import { EntryForm } from './EntryForm';
+import { SlideUnlock } from './SlideUnlock';
 import { ActionForm, Field, Modal } from './forms';
 import { Stock } from './Stock';
 import { MonthlyReport } from './MonthlyReport';
@@ -407,18 +408,18 @@ function Login({mode,settings,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;s
   <section className="lock-card" aria-labelledby="lock-title">
    <header className="lock-header">
     <div className="lock-brand"><img src="/icons/ledger-mark-192.png" width="36" height="36" alt=""/><span>SI Ledger</span></div>
-    <span className="lock-header-identity">HG Saman Indika Wimalaratna</span>
     <span className="lock-header-access"><LockKeyhole size={15}/>Owner access</span>
    </header>
    <div className="lock-content">
    <div className="lock-intro">
-    <h1 id="lock-title">{available&&pinExists?'Ledger locked':'Owner login'}</h1>
+    <h1 id="lock-title">{settings.agency}</h1>
     <p>{available?(pinExists?'Enter your six-digit Owner PIN.':'Create a six-digit PIN for this device.'):'Set up this device to open your ledger.'}</p>
    </div>
    {available?(
     <div className="lock-body">
      <form aria-busy={checking} onSubmit={async e=>{
       e.preventDefault();
+      if(checking)return;
       const f=new FormData(e.currentTarget);
       const pin=String(f.get('pin'));
       setChecking(true);
@@ -446,7 +447,7 @@ function Login({mode,settings,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;s
       {bioSupported&&!bioEnrolled&&pinExists&&<label className="check-field lock-option"><input type="checkbox" checked={enableBio} onChange={e=>setEnableBio(e.target.checked)}/>Enable biometric unlock</label>}
       {error&&<p id="lock-error" role="alert" className="error-text">{error}</p>}
 
-      <button type="submit" className="button primary full" disabled={checking}>{checking?'Verifying…':'Unlock Ledger'}<ArrowUpRight size={17} aria-hidden="true"/></button>
+      {pinExists?<SlideUnlock checking={checking}/>:<button type="submit" className="button primary full" disabled={checking}>{checking?'Verifying…':'Create PIN and unlock'}<ArrowUpRight size={17} aria-hidden="true"/></button>}
      </form>
     </div>
    ):(
@@ -455,7 +456,6 @@ function Login({mode,settings,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;s
     </div>
    )}
    {available&&bioSupported&&bioEnrolled&&<button type="button" className="button secondary lock-biometric" disabled={checking} onClick={handleBiometricUnlock}><Fingerprint size={19}/>Unlock with biometrics</button>}
-   <div className="lock-privacy"><ShieldCheck size={17}/><span>Keep your Owner PIN private. It protects sales, payments, and stock records.</span></div>
    {mode==='live'&&<button type="button" className="button ghost lock-demo" onClick={onDemo}>Open offline demo workspace</button>}
    </div>
    <footer className="login-dev-footer">

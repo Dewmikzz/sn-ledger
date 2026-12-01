@@ -260,76 +260,168 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 .lock-screen {
-  display:grid;
   min-height:100dvh;
   max-width:none;
+  margin:0;
   padding:0;
-  background:#bc1235;
+  background:#19271d;
+  color:#fff;
 }
 .lock-card {
+  position:relative;
+  isolation:isolate;
   display:grid;
-  grid-template-rows:auto 1fr auto;
-  min-width:0;
+  grid-template-rows:auto minmax(clamp(88px,26vh,235px),1fr) auto auto;
   min-height:100dvh;
-  color:#fff;
+  min-width:0;
+}
+.lock-card::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:
+    linear-gradient(180deg,#121b16a6 0%,transparent 23%,#14221c28 50%,#111e17dc 87%,#111e17 100%),
+    url('./assets/ledger-lock-dawn.webp') 62% center / cover no-repeat;
 }
 .lock-header {
   display:flex;
+  justify-content:space-between;
   align-items:center;
   flex-wrap:wrap;
-  gap:10px 17px;
-  padding:max(14px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 14px max(20px,env(safe-area-inset-left));
-  border-bottom:1px solid #ffffff47;
+  gap:10px 14px;
+  padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 10px max(18px,env(safe-area-inset-left));
 }
-.lock-brand {display:flex;align-items:center;gap:9px;font-size:1rem;font-weight:700}
-.lock-brand img {width:31px;height:31px;border-radius:9px}
-.lock-header-identity {color:#fff4f5;font-size:.77rem}
-.lock-header-access {display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:#fff;font-size:.75rem}
+.lock-brand {display:flex;align-items:center;gap:9px;font-size:1rem;font-weight:700;text-shadow:0 1px 6px #18231c}
+.lock-brand img {width:34px;height:34px;border-radius:10px}
+.lock-header-access {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 10px;
+  border:1px solid #ffffff4d;
+  border-radius:999px;
+  background:#18271db8;
+  color:#f0f5ed;
+  font-size:.75rem;
+}
 .lock-content {
-  align-self:center;
+  grid-row:3;
   justify-self:center;
-  width:min(100%,510px);
-  padding:clamp(22px,5vw,44px) max(20px,env(safe-area-inset-right)) clamp(22px,5vw,44px) max(20px,env(safe-area-inset-left));
+  width:min(calc(100% - 28px),460px);
+  padding:clamp(17px,4vw,29px);
+  border:1px solid #eaf6dc59;
+  border-radius:24px;
+  background:#202d23e8;
+  box-shadow:0 18px 54px #0a150d55,inset 0 1px #ffffff18;
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
 }
-.lock-intro h1 {font-size:clamp(1.9rem,5vw,2.9rem);letter-spacing:-.05em}
-.lock-intro p {margin:7px 0 19px;color:#fff4f5;font-size:.9rem}
-.lock-body {max-width:100%}
-.lock-body .field {margin-top:0;gap:6px;color:#fff}
+.lock-intro h1 {margin:0;color:#f8fbf1;font-size:clamp(1.6rem,6vw,2.7rem);line-height:1.08;letter-spacing:-.045em;overflow-wrap:anywhere}
+.lock-intro p {margin:7px 0 16px;color:#dce8d9;font-size:.88rem}
+.lock-body .field {margin-top:0;gap:6px;color:#f3f8eb}
 .lock-body .field input {
-  min-height:52px;
-  border:1px solid #fff;
-  border-radius:28px;
-  background:transparent;
+  min-height:49px;
+  border:1px solid #dbe8d282;
+  border-radius:13px;
+  background:#111f18b5;
   color:#fff;
-  font-size:1.15rem;
-  letter-spacing:.26em;
+  font-size:1.1rem;
+  letter-spacing:.25em;
 }
-.lock-body .field input:focus-visible {outline:2px solid #ffdd72}
-.lock-body .error-text {margin:0 0 12px;color:#fff1a7;font-size:.84rem}
-.lock-body .primary,.lock-biometric {min-height:48px;border-radius:11px}
-.lock-body .primary {justify-content:space-between;padding:0 16px;background:#fff;border-color:#fff;color:#26151e}
-.lock-body .primary:hover {background:#fff0d1}
-.lock-option {margin:0 0 12px;color:#fff4f5;font-size:.82rem}
-.lock-option input {accent-color:#fff}
-.lock-biometric {display:flex;margin:10px 0 0;color:#291720}
-.lock-privacy {display:flex;align-items:flex-start;gap:8px;margin:21px 0 0;padding:10px 12px;border:1px solid #ffffff58;border-radius:9px;color:#fff;font-size:.78rem;line-height:1.4}
-.lock-demo {display:flex;margin:8px 0 0;padding-left:0;color:#fff;font-size:.81rem}
-.lock-demo:hover {color:#251821}
+.lock-body .error-text {margin:0 0 10px;color:#ffe1a8;font-size:.84rem}
+.lock-body .primary {
+  min-height:48px;
+  border-radius:13px;
+  justify-content:space-between;
+  padding-inline:14px;
+  background:#e1ecc9;
+  border-color:#e1ecc9;
+  color:#172c1e;
+}
+.lock-body .primary:hover {background:#f0f5e4}
+.lock-option {margin:0 0 10px;color:#e4ebde;font-size:.81rem}
+.lock-option input {accent-color:#e1ecc9}
+.lock-slide {
+  position:relative;
+  display:flex;
+  width:100%;
+  min-height:52px;
+  align-items:center;
+  justify-content:center;
+  padding:6px 14px 6px 59px;
+  border:1px solid #cde1a6;
+  border-radius:999px;
+  background:#dfeccb;
+  color:#1e3225;
+  font:inherit;
+  font-size:.9rem;
+  font-weight:730;
+  cursor:pointer;
+  touch-action:none;
+  user-select:none;
+}
+.lock-slide:disabled {opacity:.7;cursor:wait}
+.lock-slide-thumb {
+  position:absolute;
+  left:4px;
+  top:4px;
+  bottom:4px;
+  display:grid;
+  width:42px;
+  place-items:center;
+  border-radius:50%;
+  background:#263e2b;
+  color:#f9fdf2;
+  box-shadow:0 2px 6px #21352545;
+  transition:transform 180ms ease-out;
+}
+.lock-slide[data-dragging="true"] .lock-slide-thumb {transition:none}
+.lock-slide[data-dragging="true"]>span:last-child {opacity:.35}
+.lock-slide:focus-visible,.lock-body .field input:focus-visible,.lock-biometric:focus-visible,.lock-demo:focus-visible {
+  outline:2px solid #e8fbd0;
+  outline-offset:3px;
+}
+.lock-biometric.button {
+  display:flex;
+  width:100%;
+  margin-top:10px;
+  min-height:44px;
+  color:#f4f9ed;
+  background:#ffffff12;
+  border-color:#ffffff45;
+  border-radius:13px;
+}
+.lock-biometric.button:hover {color:#fff;background:#ffffff25}
+.lock-demo.button {display:flex;min-height:44px;margin-top:4px;padding-inline:0;color:#f0f5e9;font-size:.81rem}
+.lock-demo.button:hover {background:transparent;color:#fff;text-decoration:underline}
 .login-dev-footer {
+  grid-row:4;
   display:flex;
   flex-wrap:wrap;
-  justify-content:space-between;
-  gap:6px 13px;
-  padding:13px max(20px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
-  border-top:1px solid #ffffff47;
-  color:#fff4f5;
-  font-size:.74rem;
-  line-height:1.55;
+  justify-content:center;
+  gap:3px 12px;
+  padding:12px max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+  color:#f2f5ed;
+  font-size:.68rem;
+  line-height:1.45;
+  text-align:center;
 }
-.login-dev-footer a {color:#fff}
-@media(max-width:520px) {
-  .lock-header {gap:8px 12px}
-  .lock-header-identity {order:2;flex-basis:100%}
+.login-dev-footer a {color:inherit}
+@media(min-width:760px) {
+  .lock-card {grid-template-rows:auto 1fr auto}
+  .lock-card::before {
+    background-image:linear-gradient(90deg,#111e179c 0%,#18231d40 42%,#111e1714 72%),url('./assets/ledger-lock-dawn.webp');
+    background-position:center,center 56%;
+  }
+  .lock-content {grid-row:2;align-self:center;justify-self:start;margin:24px clamp(24px,7vw,110px)}
+  .login-dev-footer {grid-row:3;justify-content:space-between;background:#111e178c}
+}
+@media(max-width:759px) and (max-height:640px) {
+  .lock-card {grid-template-rows:auto minmax(62px,1fr) auto auto}
+}
+@media(prefers-reduced-motion:reduce) {
+  .lock-slide-thumb {transition:none}
 }
 
 /* =========================================================
