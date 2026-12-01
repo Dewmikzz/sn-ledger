@@ -22,7 +22,7 @@ service cloud.firestore {
     // stockItems/{id}: item details, optional per-unit prices and location balances.
     // stockItems/{id}/movements/{id}: immutable quantity or count and packaging
     //   conversion, committed together with the change in the item's balance.
-    // closes/{id}: immutable first-close snapshot with authenticated device UID.
+    // closes/{id}: immutable daily or date-range cash snapshot with authenticated device UID.
     // No derived financial balances are client-writable documents. The ledger
     // replays immutable sequenced events and independently rejects overpayments.
     // Clients cannot modify memberships, rewrite events, or delete history.
@@ -351,10 +351,11 @@ service cloud.firestore {
     function validClose(data, closeId) {
       return data.keys().hasAll(['id','date','createdAt','operatorId','deviceId','countedCash','snapshot','authUid'])
         && data.keys().hasOnly(['id','date','createdAt','operatorId','deviceId','countedCash',
-          'snapshot','route','filterOperatorId','note','authUid'])
+          'snapshot','route','filterOperatorId','note','throughDate','authUid'])
         && data.id == closeId && id(data.id) && id(data.deviceId)
         && data.authUid == request.auth.uid
         && day(data.date) && instant(data.createdAt) && data.operatorId in ['me','brother']
+        && (!('throughDate' in data) || (day(data.throughDate) && data.throughDate > data.date))
         && money(data.countedCash) && validFigures(data.snapshot)
         && optionalText(data, 'route', 120) && optionalText(data, 'note', 2000)
         && (!('filterOperatorId' in data) || data.filterOperatorId in ['me','brother']);

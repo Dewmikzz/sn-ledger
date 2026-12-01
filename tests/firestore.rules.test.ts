@@ -363,6 +363,11 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('Firestore agency boundary
     await assertFails(updateDoc(doc(db, `${prefix}/closes/close-a`), { countedCash: 0 }));
     await assertFails(deleteDoc(doc(db, `${prefix}/closes/close-a`)));
     await assertFails(setDoc(doc(db, `${prefix}/closes/close-b`), { ...close, id: 'close-b', snapshot: { ...close.snapshot, expectedCash: 1 } }));
+    await assertSucceeds(setDoc(doc(db, `${prefix}/closes/range-a`), { ...close, id: 'range-a', throughDate: '2026-11-24' }));
+    await assertFails(updateDoc(doc(db, `${prefix}/closes/range-a`), { throughDate: '2026-11-25' }));
+    await assertFails(setDoc(doc(db, `${prefix}/closes/range-b`), { ...close, id: 'range-b', throughDate: '2026-11-22' }));
+    await assertFails(setDoc(doc(db, `${prefix}/closes/range-b`), { ...close, id: 'range-b', throughDate: '2026-11-23' }));
+    await assertFails(setDoc(doc(db, `${prefix}/closes/range-b`), { ...close, id: 'range-b', throughDate: 20261124 }));
   });
   it('blocks a previously active device immediately after membership revocation', async () => {
     const db = member();

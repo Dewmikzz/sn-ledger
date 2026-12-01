@@ -32,7 +32,7 @@ export interface ReportFigures {
 }
 export interface DayClose {
   id: string; date: string; createdAt: string; operatorId: OperatorId; deviceId: string; countedCash: number;
-  route?: string; filterOperatorId?: OperatorId; snapshot: ReportFigures; note?: string;
+  throughDate?: string; route?: string; filterOperatorId?: OperatorId; snapshot: ReportFigures; note?: string;
 }
 export interface LedgerData { shops: Shop[]; events: LedgerEvent[]; closes: DayClose[] }
 export interface InvoiceView {
@@ -233,8 +233,8 @@ export function salesFigures(itemizedSales: number, itemizedCash: number, dailyS
   const invoiceValue = dailySales && !salesTotalTooLow ? dailySales.total : itemizedSales;
   return { invoiceValue, cashFromInvoices: invoiceValue - itemizedSales + itemizedCash, salesTotalTooLow };
 }
-export function buildReport(data: LedgerData, date: string, filters: ReportFilters = {}): DailyReport {
-  const ledger = deriveLedger(data); const shops = new Map(data.shops.map(s => [s.id, s]));
+export function buildReport(data: LedgerData, date: string, filters: ReportFilters = {}, ledger = deriveLedger(data)): DailyReport {
+  const shops = new Map(data.shops.map(s => [s.id, s]));
   const match = (e: { shopId: string; operatorId: OperatorId }) => (!filters.route || shops.get(e.shopId)?.route === filters.route) && (!filters.operatorId || e.operatorId === filters.operatorId);
   const entries = ledger.events.filter((e): e is ShopLedgerEvent => e.kind !== 'daily-sales' && e.date === date && match(e) && ledger.statuses[e.id]?.status === 'applied');
   const invoices = ledger.invoices.filter(i => i.date === date && match(i));
@@ -245,7 +245,7 @@ export function buildReport(data: LedgerData, date: string, filters: ReportFilte
   const cashFromCollections = sum(collections.map(e => e.cash));
   const transitions = (status: ChequeStatus) => sum(ledger.cheques.flatMap(c => c.history.filter(h => h.status === status && h.date === date && match({ shopId: c.shopId, operatorId: h.operatorId })).map(() => c.amount)));
   const figures: ReportFigures = { invoiceValue, newCredit: sum(invoices.map(i => i.initialCredit)), cashFromInvoices, cashFromCollections, expectedCash: sum([cashFromInvoices, cashFromCollections]), chequesReceived: transitions('received'), chequesDeposited: transitions('deposited'), chequesCleared: transitions('cleared'), chequesReturned: transitions('returned') };
-  const originalClose = data.closes.filter(c => c.date === date && (c.route || '') === (filters.route || '') && (c.filterOperatorId || '') === (filters.operatorId || '')).sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+  const originalClose = findCashClose(data, date, undefined, filters);
   const corrections = ledger.events.filter((e): e is CorrectionEvent => e.kind === 'correction' && ledger.statuses[e.id]?.status === 'applied' && match(e) && (e.date === date || ledger.invoices.find(i => i.id === e.targetId)?.date === date));
   // Current open balances are intentionally shown alongside a selected historical day's figures.
   return { date, ...figures, dailySales, itemizedSales, salesCheques: sum(invoices.map(i => i.chequeTotal)), salesTotalTooLow, invoiceCount: invoices.length, collectionCount: collections.length, physicalCash: originalClose?.countedCash ?? null, difference: originalClose ? originalClose.countedCash - figures.expectedCash : null,
@@ -254,12 +254,55 @@ export function buildReport(data: LedgerData, date: string, filters: ReportFilte
     revised: !!originalClose && (Object.keys(figures) as (keyof ReportFigures)[]).some(key => originalClose.snapshot[key] !== figures[key]) };
 }
 export const report = buildReport;
+
+export function findCashClose(data: LedgerData, date: string, throughDate: string | undefined, filters: ReportFilters) {
+  return data.closes
+    .filter(close => close.date === date && close.throughDate === throughDate &&
+      (close.route || '') === (filters.route || '') && close.filterOperatorId === filters.operatorId)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+}
+
+export function cashPeriodError(start: string, end: string, today = businessDate()): string {
+  if (!isDate(start) || !isDate(end)) return 'Choose valid reconciliation dates.';
+  if (end < start) return 'The end date must be on or after the start date.';
+  if (end > today) return 'Choose dates up to today.';
+  return '';
+}
+
+export function buildCashRange(data: LedgerData, start: string, end: string, filters: ReportFilters = {}, ledger = deriveLedger(data)) {
+  if (start === end) return buildReport(data, start, filters, ledger);
+
+  // Invoice, collection and cheque activity all has a source event on the reporting date.
+  const dates = new Set(ledger.events.map(event => event.date).filter(date => date >= start && date <= end));
+  const figures: ReportFigures = {
+    invoiceValue: 0, newCredit: 0, cashFromInvoices: 0, cashFromCollections: 0, expectedCash: 0,
+    chequesReceived: 0, chequesDeposited: 0, chequesCleared: 0, chequesReturned: 0,
+  };
+  let salesTotalTooLow = false;
+  for (const date of dates) {
+    const daily = buildReport(data, date, filters, ledger);
+    for (const key of Object.keys(figures) as (keyof ReportFigures)[]) figures[key] += daily[key];
+    salesTotalTooLow ||= daily.salesTotalTooLow;
+  }
+  const originalClose = findCashClose(data, start, end, filters);
+  return { ...figures, originalClose, salesTotalTooLow };
+}
+
 export function createDayClose(data: LedgerData, input: Omit<DayClose, 'snapshot'>): DayClose {
-  assertMoney(input.countedCash); assert(isDate(input.date), 'Choose a valid close date.');
-  assert(!data.closes.some(c => c.date === input.date && (c.route || '') === (input.route || '') && (c.filterOperatorId || '') === (input.filterOperatorId || '')), 'This report already has an original close. It is retained permanently.');
-  const daily = buildReport(data, input.date, { route: input.route, operatorId: input.filterOperatorId });
-  assert(!daily.salesTotalTooLow, 'Update the daily sales total before closing cash.');
-  return { ...input, snapshot: reportFigures(daily) };
+  assertMoney(input.countedCash);
+  const end = input.throughDate ?? input.date;
+  const error = cashPeriodError(input.date, end, businessDate(input.createdAt));
+  assert(!error, error);
+  assert(input.throughDate === undefined || end > input.date, 'Choose an end date after the start date for a range close.');
+  const filters = { route: input.route, operatorId: input.filterOperatorId };
+  const period = buildCashRange(data, input.date, end, filters);
+  assert(!period.originalClose, 'This period already has a saved cash count.');
+  assert(!period.salesTotalTooLow, end === input.date
+    ? 'Update the daily sales total before closing cash.'
+    : 'Update any daily sales totals below the recorded invoices before saving.');
+  const snapshot = reportFigures(period);
+  for (const amount of Object.values(snapshot)) assertMoney(amount);
+  return { ...input, snapshot };
 }
 /** Explicitly demo-only seed; never use it to initialise an enrolled live agency. */
 export function createDemoData(today = businessDate()): LedgerData {

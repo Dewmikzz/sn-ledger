@@ -2,7 +2,7 @@ import { download } from './download';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpDown, ArrowUpRight, Banknote, BookOpen, CalendarDays, Camera, Maximize, Minimize, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Boxes, Clock3, CreditCard, Download, Ellipsis, FileCheck2, FileText, Fingerprint, HelpCircle, Image, Landmark, LayoutDashboard, ListFilter, LockKeyhole, MapPin, Menu, MoreHorizontal, Pencil, Plus, Printer, RefreshCw, Route, Search, Settings, Shield, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, Store, Trash2, Upload, Wallet, Wifi, WifiOff, X } from 'lucide-react';
-import { businessDate, buildReport, createDayClose, deriveLedger, money, newId, parseLocationInput, shopSummary, toMinor } from './domain';
+import { businessDate, buildReport, deriveLedger, money, newId, parseLocationInput, shopSummary, toMinor } from './domain';
 import type { ChequeEditEvent, ChequeView, DailySalesEvent, InvoiceView, LedgerData, LedgerEvent, OperatorId, Shop, ShopLedgerEvent } from './domain';
 import { useLedger } from './store';
 import { configured, enrollDevice, enrollWithOwnerPin, openOwnerPinSetup, watchDeviceIdentity, revokeLocalSession } from './firebase';
@@ -14,6 +14,7 @@ import { EntryForm } from './EntryForm';
 import { ActionForm, Field, Modal } from './forms';
 import { Stock } from './Stock';
 import { MonthlyReport } from './MonthlyReport';
+import { CashReconciliation } from './CashReconciliation';
 import { SalesDashboard, ThermalPrintSource, ThermalReport, printThermalReport } from './Insights';
 import { clearOwnerSession, ownerSessionRemaining, touchOwnerSession } from './ownerSession';
 import { PhoneReminders } from './PhoneReminders';
@@ -269,7 +270,7 @@ export default function App(){
    {mode==='demo'&&<div className="demo-banner"><span><span className="demo-dot"/>Demo workspace <span className="demo-detail">· Explore with sample records. Your live agency stays separate.</span></span><button onClick={()=>setEnrolOpen(true)}>Set up your agency <ChevronRight size={14}/></button></div>}
    {!online&&<div className="offline-banner"><WifiOff size={15}/>You’re offline. Entries and original photos are saved on this phone.</div>}
    <main className={`workspace-page page-${page}`}>
-    <div className="page-heading"><div><h1>{page==='today'?'Dashboard':page==='shops'?'Shop ledgers':page==='cheques'?'Cheque register':page==='reports'?(dailyReport?'Daily report':'Monthly report'):page==='stock'?'Stock management':'Settings'}</h1></div>{page==='shops'?<button className="button primary heading-action" onClick={()=>setShopEditor('new')}><Plus size={18}/>Add shop</button>:dailyReport?<button className="button primary heading-action" onClick={()=>setCloseOpen(true)}><Wallet size={17}/>{daily.originalClose?'View cash close':'Count cash & close'}</button>:page!=='settings'&&page!=='stock'&&page!=='reports'&&<button className="button primary heading-action" onClick={()=>setAddChoice(true)}><Plus size={19}/>Add entry</button>}</div>
+    <div className="page-heading"><div><h1>{page==='today'?'Dashboard':page==='shops'?'Shop ledgers':page==='cheques'?'Cheque register':page==='reports'?(dailyReport?'Daily report':'Monthly report'):page==='stock'?'Stock management':'Settings'}</h1></div>{page==='shops'?<button className="button primary heading-action" onClick={()=>setShopEditor('new')}><Plus size={18}/>Add shop</button>:page==='reports'?<button className="button primary heading-action" onClick={()=>setCloseOpen(true)}><Wallet size={17}/>Cash reconciliation</button>:page!=='settings'&&page!=='stock'&&<button className="button primary heading-action" onClick={()=>setAddChoice(true)}><Plus size={19}/>Add entry</button>}</div>
     {page==='reports'&&<div className="report-mode" role="group" aria-label="Report period"><button type="button" className={dailyReport?'button primary':'button secondary'} aria-pressed={dailyReport} onClick={()=>setReportMode('daily')}>Daily</button><button type="button" className={dailyReport?'button secondary':'button primary'} aria-pressed={!dailyReport} onClick={()=>setReportMode('monthly')}>Monthly</button></div>}
     {(page==='today'||dailyReport)&&<div className="filterbar"><label className="date-control"><CalendarDays size={17}/><input aria-label="Business date" type="date" value={date} onChange={e=>setDate(e.target.value||today)}/></label><div className="filterbar-right"><label className="select-control"><MapPin size={15}/><select aria-label="Filter route" value={route} onChange={e=>setRoute(e.target.value)}><option value="">All routes</option>{routes.map(r=><option key={r}>{r}</option>)}</select><ChevronDown size={14}/></label></div></div>}
     {!ready?<div className="ledger-loading" role="status"><span className="loading-line" aria-hidden="true"/><span>Opening your ledger…</span></div>:<>
@@ -335,7 +336,7 @@ export default function App(){
     setChequeEdit(null);
   }}/>}
   {photos&&<PhotoViewer {...photos} mode={mode} onClose={()=>setPhotos(null)}/>}
-  {closeOpen&&<CloseDay data={data} date={date} route={route} operatorId={operator} deviceId={deviceId} onClose={()=>setCloseOpen(false)} onSave={async(close)=>{await ledgerStore.closeDay(close);setCloseOpen(false);notify('Original cash close saved.');goto('reports')}}/>}
+  {closeOpen&&<CashReconciliation data={data} ledger={derived} date={date} route={route} operatorId={operator} deviceId={deviceId} onClose={()=>setCloseOpen(false)} onSave={async close=>{await ledgerStore.closeDay(close);notify('Cash count saved.')}}/>}
   {correction&&<Correction invoice={correction} onClose={()=>setCorrection(null)} onSave={async(total,cash,reason)=>{await submit({...eventBase(correction.shopId),kind:'correction',targetId:correction.id,total,cash,reason});setCorrection(null);notify('Correction recorded. Original entry retained.')}}/>}
   {enrolOpen&&<Enroll onClose={()=>setEnrolOpen(false)} onDone={()=>{setEnrolOpen(false);switchMode('live')}}/>}
   {installOpen&&<Modal title="Take your ledger with you" subtitle="Install SI Ledger on your home screen." onClose={()=>setInstallOpen(false)}><div className="modal-body"><div className="install-illustration"><img src="/icons/ledger-mark-192.png" alt="SI Ledger app icon"/><div><b>SI Ledger</b><p>Daily collections, credit & cheques</p></div></div>{installPrompt?<button className="button primary full" onClick={async()=>{await installPrompt.prompt();setInstallPrompt(null);setInstallOpen(false)}}><Download size={18}/>Install SI Ledger</button>:<><h3>Android · Chrome</h3><p>Open the browser menu, then choose <b>Install app</b> or <b>Add to Home screen</b>.</p><h3>iPhone · Safari</h3><p>Tap Share, then <b>Add to Home Screen</b>. Open the app once online before using it offline.</p></>}<div className="notice neutral"><WifiOff size={18}/>After the first load, the installed app can reopen offline. Photos remain on the capturing device until you export a backup.</div></div></Modal>}
@@ -569,12 +570,6 @@ function EditCheque({ cheque, mode, onClose, onSave }: {
    <p className="field-help">The cheque date controls deposit reminders.</p>
   </ActionForm>
  </Modal>;
-}
-
-function CloseDay({data,date,route,operatorId,deviceId,onClose,onSave}:{data:LedgerData;date:string;route:string;operatorId:OperatorId;deviceId:string;onClose:()=>void;onSave:(close:ReturnType<typeof createDayClose>)=>Promise<void>}){
- const daily=buildReport(data,date,{route:route||undefined});
- const [count,setCount]=useState('');let difference=null;try{difference=toMinor(count)-daily.expectedCash}catch{}
- return <Modal title="Cash reconciliation" subtitle={formatDate(date)} onClose={onClose}>{daily.originalClose?<div className="modal-body"><ReportLine label="Original expected cash" amount={daily.originalClose.snapshot.expectedCash}/><ReportLine label="Physical cash counted" amount={daily.physicalCash}/><ReportLine label="Revised expected cash" amount={daily.expectedCash}/><ReportLine label="Current difference" amount={daily.difference}/></div>:<ActionForm label="Save original close" action={async f=>{const countedCash=toMinor(count);const nonce=JSON.stringify([date,route,'']);const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nonce));const id=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');await onSave(createDayClose(data,{id,date,operatorId,deviceId,createdAt:new Date().toISOString(),countedCash,...(route?{route}:{}),note:String(f.get('note')||'').trim()}))}}><ReportLine label="Expected cash" amount={daily.expectedCash}/><Field label="Physical cash counted (Rs.)"><input inputMode="decimal" required value={count} onChange={e=>setCount(e.target.value)}/></Field><ReportLine label="Difference" amount={difference}/><Field label="Note (optional)"><textarea name="note" maxLength={500}/></Field><p className="muted">Other devices may still have unsynced entries. This close preserves the figures shown here.</p></ActionForm>}</Modal>
 }
 
 function Correction({invoice,onClose,onSave}:{invoice:InvoiceView;onClose:()=>void;onSave:(total:number,cash:number,reason:string)=>Promise<void>}){

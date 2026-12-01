@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { openDB, type IDBPDatabase } from 'idb';
 import { collection, deleteDoc, doc, getDocsFromServer, getDocFromServer, onSnapshot, runTransaction, type Unsubscribe } from 'firebase/firestore';
-import { createDemoData, deriveLedger, validateAndAppend, type DayClose, type LedgerData, type LedgerEvent, type Shop } from './domain';
+import { createDemoData, deriveLedger, findCashClose, validateAndAppend, type DayClose, type LedgerData, type LedgerEvent, type Shop } from './domain';
 import { agencyId, configured, firebaseAuth, firebaseProjectId, firestore, getDeviceIdentity, watchDeviceIdentity, type DeviceIdentity } from './firebase';
 
 export type LedgerMode = 'demo' | 'live';
@@ -165,7 +165,7 @@ class LedgerController {
     await this.mutate(row => {
       const data = mergePending(row.server, row.queue);
       if (data.closes.some(c => c.id === close.id)) return;
-      if (data.closes.some(c => c.date === close.date && (c.route || '') === (close.route || '') && (c.filterOperatorId || '') === (close.filterOperatorId || ''))) throw new Error('This report already has an original close.');
+      if (findCashClose(data, close.date, close.throughDate, { route: close.route, operatorId: close.filterOperatorId })) throw new Error('This period already has a saved cash count.');
       if (this.mode === 'demo') row.server.closes.push(clean(close));
       else row.queue.push({ id: close.id, kind: 'close', value: clean(close), state: 'pending', attempts: 0, createdAt: new Date().toISOString() });
     });

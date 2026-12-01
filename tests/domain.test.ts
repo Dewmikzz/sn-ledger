@@ -1,6 +1,6 @@
 import { scheduledReminders } from '../src/pushSchedule';
 import { describe, it, expect } from 'vitest';
-import { addDays, buildReport, businessDate, createDayClose, createDemoData, deriveLedger, MAX_MONEY, reportFigures, shopSummary, toMinor, validateAndAppend, type LedgerData, type LedgerEvent, type InvoiceEvent, type CollectionEvent, type ChequeStatusEvent, type ChequeEditEvent, type CorrectionEvent } from '../src/domain';
+import { addDays, buildCashRange, buildReport, businessDate, createDayClose, createDemoData, deriveLedger, MAX_MONEY, reportFigures, shopSummary, toMinor, validateAndAppend, type LedgerData, type LedgerEvent, type InvoiceEvent, type CollectionEvent, type ChequeStatusEvent, type ChequeEditEvent, type CorrectionEvent } from '../src/domain';
 
 const day = '2026-11-23';
 const base = (id: string, date = day, shopId = 's1', minute = 0) => ({ id, date, shopId, createdAt: `${date}T09:${String(minute).padStart(2, '0')}:00+05:30`, operatorId: 'me' as const, deviceId: 'device-a' });
@@ -17,6 +17,24 @@ describe('Acceptance scenario: invoices, allocations, cheque lifecycle and repor
     expect(ledger.cheques[0].allocations).toEqual([{ invoiceId: 'i1', amount: 500_000 }]);
     expect(ledger.totalCash).toBe(1_300_000); expect(report.invoiceValue).toBe(2_500_000); expect(report.newCredit).toBe(1_000_000);
     expect(report.cashFromInvoices).toBe(1_000_000); expect(report.cashFromCollections).toBe(300_000); expect(report.expectedCash).toBe(1_300_000); expect(report.chequesReceived).toBe(500_000);
+  });
+
+  it('reconciles an inclusive range without replacing the cash close on its first day', () => {
+    const next = addDays(day, 1);
+    const outside = addDays(day, 2);
+    const data = append(empty(), invoice(), collection({date: next, createdAt: `${next}T09:00:00+05:30`}),
+      change('deposit1', 'deposited', 2, next), change('clear1', 'cleared', 3, outside));
+    const input = {id: 'close1', date: day, createdAt: `${next}T18:00:00+05:30`, operatorId: 'me' as const, deviceId: 'device-a', countedCash: 1_200_000};
+    const daily = createDayClose(data, {...input, countedCash: 1_000_000});
+    data.closes.push(daily);
+    const range = createDayClose(data, {...input, id: 'range1', throughDate: next});
+    data.closes.push(range);
+    expect(range.snapshot).toMatchObject({cashFromInvoices: 1_000_000, cashFromCollections: 300_000, expectedCash: 1_300_000, chequesDeposited: 500_000, chequesCleared: 0});
+    expect(buildCashRange(data, day, next).originalClose?.id).toBe('range1');
+    expect(buildCashRange(data, day, day).originalClose?.id).toBe('close1');
+    expect(buildCashRange(data, day, next, {route: 'Giritale'}).expectedCash).toBe(0);
+    expect(() => createDayClose(data, {...input, throughDate: outside})).toThrow('Choose dates up to today');
+    expect(() => createDayClose(data, {...input, throughDate: next})).toThrow('already has a saved cash count');
   });
   it('returns a cheque to the original invoice exactly once without changing cash', () => {
     const returned = change('return1', 'returned', 3); let data = append(empty(), invoice(), collection(), change('deposit1', 'deposited', 2), returned);
