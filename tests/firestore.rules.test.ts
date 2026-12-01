@@ -311,6 +311,20 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('Firestore agency boundary
     const missing: Record<string, unknown> = invoice(); delete missing.reference;
     await assertFails(append(db, missing));
   });
+  it('validates append-only cheque detail corrections', async () => {
+    const db = member();
+    await assertSucceeds(append(db, invoice()));
+    const edit = { id: 'edit-a', kind: 'cheque-edit', date: '2026-11-23', createdAt: timestamp,
+      operatorId: 'me', deviceId: 'local-phone-a', shopId: 'shop-a', authUid: 'phone-a', serverSequence: 2, disposition: 'applied',
+      chequeId: 'cheque-invoice-a', previousId: 'invoice-a', bank: 'Bank of Ceylon', number: '028491', chequeDate: '2026-11-27' };
+    await assertFails(append(db, { ...edit, amount: 1 }));
+    await assertFails(append(db, { ...edit, chequeDate: '27/11/2026' }));
+    await assertFails(append(db, { ...edit, operatorId: 'brother' }));
+    await assertFails(append(member('revoked-phone'), { ...edit, authUid: 'revoked-phone' }));
+    await assertSucceeds(append(db, edit));
+    await assertFails(updateDoc(doc(db, prefix + '/events/edit-a'), { chequeDate: '2026-12-01' }));
+  });
+
   it('validates nested cheque, allocation, and photo arrays', async () => {
     const db = member();
     await assertFails(append(db, { ...invoice(), photoIds: [{ url: 'anything' }] }));

@@ -208,6 +208,12 @@ service cloud.firestore {
         && money(data.cash) && validCheques(data.cheques)
         && validAllocations(data.allocations) && photoIds(data.photoIds);
     }
+    function validChequeEdit(data) {
+      return data.keys().hasOnly(baseKeys().concat(['chequeId','previousId','bank','number','chequeDate']))
+        && data.keys().hasAll(['chequeId','previousId','bank','number','chequeDate'])
+        && data.operatorId == 'me' && id(data.chequeId) && id(data.previousId)
+        && text(data.bank, 1, 120) && text(data.number, 1, 100) && day(data.chequeDate);
+    }
     function validChequeStatus(data) {
       return data.keys().hasOnly(baseKeys().concat(['chequeId','status']))
         && data.keys().hasAll(['chequeId','status'])
@@ -231,6 +237,7 @@ service cloud.firestore {
         && ((data.kind == 'invoice' && validInvoice(data))
           || (data.kind == 'collection' && validCollection(data))
           || (data.kind == 'cheque-status' && validChequeStatus(data))
+          || (data.kind == 'cheque-edit' && validChequeEdit(data))
           || (data.kind == 'correction' && validCorrection(data))
           || (data.kind == 'daily-sales' && validDailySales(data)));
     }

@@ -1,5 +1,6 @@
+import { scheduledReminders } from '../src/pushSchedule';
 import { describe, it, expect } from 'vitest';
-import { addDays, buildReport, businessDate, createDayClose, createDemoData, deriveLedger, MAX_MONEY, reportFigures, shopSummary, toMinor, validateAndAppend, type LedgerData, type LedgerEvent, type InvoiceEvent, type CollectionEvent, type ChequeStatusEvent, type CorrectionEvent } from '../src/domain';
+import { addDays, buildReport, businessDate, createDayClose, createDemoData, deriveLedger, MAX_MONEY, reportFigures, shopSummary, toMinor, validateAndAppend, type LedgerData, type LedgerEvent, type InvoiceEvent, type CollectionEvent, type ChequeStatusEvent, type ChequeEditEvent, type CorrectionEvent } from '../src/domain';
 
 const day = '2026-11-23';
 const base = (id: string, date = day, shopId = 's1', minute = 0) => ({ id, date, shopId, createdAt: `${date}T09:${String(minute).padStart(2, '0')}:00+05:30`, operatorId: 'me' as const, deviceId: 'device-a' });
@@ -115,4 +116,24 @@ describe('Currency, dates and demo', () => {
   it('has a valid explicit demo seed and a stable report snapshot', () => {
     const data = createDemoData(day); expect(Object.values(deriveLedger(data).statuses).every(s => s.status === 'applied')).toBe(true); expect(buildReport(data, day).invoiceCount).toBe(4); expect(reportFigures(buildReport(data, day)).expectedCash).toBe(5_625_000);
   });
+});
+
+it('corrects cheque details, preserves settlement figures, and changes the deposit reminder date', () => {
+  const next = addDays(day, 1);
+  const edit: ChequeEditEvent = { ...base('edit-1', day, 's1', 2), kind: 'cheque-edit', chequeId: 'ch1',
+    previousId: 'i1', bank: 'New bank', number: '456', chequeDate: next };
+  const original = append(empty(), invoice());
+  const updated = append(original, edit);
+  const ledger = deriveLedger(updated);
+  expect(ledger.cheques[0]).toMatchObject({
+    bank: 'New bank', number: '456', date: next, receivedDate: day, amount: 500_000, status: 'received',
+    edits: [{ event: edit, previous: { bank: 'BOC', number: '123', date: day } }],
+  });
+  expect(buildReport(updated, day).chequesReceived).toBe(500_000);
+  expect(ledger.creditOutstanding).toBe(1_000_000);
+  expect(scheduledReminders(Date.parse(day + 'T07:00:00+05:30'), updated).some(alert => alert.kind === 'cheque')).toBe(false);
+  expect(scheduledReminders(Date.parse(next + 'T07:00:00+05:30'), updated).some(alert => alert.kind === 'cheque')).toBe(true);
+  expect(() => append(updated, { ...edit, id: 'edit-2', chequeDate: addDays(day, 2) })).toThrow('changed on another device');
+  expect(() => append(original, { ...edit, operatorId: 'brother' })).toThrow('only be edited by the owner');
+  expect(() => append(original, { ...edit, chequeDate: '2026-02-30' })).toThrow('valid cheque date');
 });

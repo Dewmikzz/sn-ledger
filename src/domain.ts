@@ -15,13 +15,16 @@ export interface InvoiceEvent extends EventBase {
 }
 export interface Allocation { invoiceId: string; cash: number; chequeAmounts: { chequeId: string; amount: number }[] }
 export interface CollectionEvent extends EventBase { kind: 'collection'; cash: number; cheques: ChequeInput[]; allocations: Allocation[]; photoIds: string[] }
+export interface ChequeEditEvent extends EventBase {
+  kind: 'cheque-edit'; chequeId: string; previousId: string; bank: string; number: string; chequeDate: string;
+}
 export interface ChequeStatusEvent extends EventBase { kind: 'cheque-status'; chequeId: string; status: Exclude<ChequeStatus, 'received'> }
 /** Revisions retain the original invoice and every later correction. Cheques are changed through their lifecycle. */
 export interface CorrectionEvent extends EventBase { kind: 'correction'; targetId: string; reason: string; total: number; cash: number }
 export interface DailySalesEvent extends EventBase {
   kind: 'daily-sales'; shopId: ''; total: number; previousId: string;
 }
-export type ShopLedgerEvent = InvoiceEvent | CollectionEvent | ChequeStatusEvent | CorrectionEvent;
+export type ShopLedgerEvent = InvoiceEvent | CollectionEvent | ChequeStatusEvent | ChequeEditEvent | CorrectionEvent;
 export type LedgerEvent = ShopLedgerEvent | DailySalesEvent;
 export interface ReportFigures {
   invoiceValue: number; newCredit: number; cashFromInvoices: number; cashFromCollections: number; expectedCash: number;
@@ -40,6 +43,7 @@ export interface InvoiceView {
 export interface ChequeView extends ChequeInput {
   shopId: string; receivedDate: string; operatorId: OperatorId; sourceEventId: string; status: ChequeStatus;
   allocations: { invoiceId: string; amount: number }[];
+  edits: { event: ChequeEditEvent; previous: Pick<ChequeInput, 'bank' | 'number' | 'date'> }[];
   history: { eventId: string; status: ChequeStatus; date: string; createdAt: string; operatorId: OperatorId }[];
 }
 export interface EventDisposition { status: 'applied' | 'conflict'; reason?: string }
@@ -125,7 +129,7 @@ function orderedEvents(events: LedgerEvent[]): LedgerEvent[] {
   });
 }
 function addCheque(cheques: Map<string, ChequeView>, cheque: ChequeInput, event: InvoiceEvent | CollectionEvent, allocations: { invoiceId: string; amount: number }[]): void {
-  cheques.set(cheque.id, { ...cheque, shopId: event.shopId, receivedDate: event.date, operatorId: event.operatorId, sourceEventId: event.id, status: 'received', allocations,
+  cheques.set(cheque.id, { ...cheque, shopId: event.shopId, receivedDate: event.date, operatorId: event.operatorId, sourceEventId: event.id, status: 'received', allocations, edits: [],
     history: [{ eventId: event.id, status: 'received', date: event.date, createdAt: event.createdAt, operatorId: event.operatorId }] });
 }
 /** Replays immutable events. Invalid/concurrent submissions remain visible and never partially alter balances. */
@@ -172,6 +176,18 @@ export function deriveLedger(data: LedgerData): DerivedLedger {
         const nextCash = sum([totalCash, event.cash]);
         for (const a of event.allocations) { const invoice = invoices.get(a.invoiceId)!; const pending = sum(a.chequeAmounts.map(c => c.amount)); invoice.credit -= a.cash + pending; invoice.collectedCash += a.cash; invoice.pendingCheques += pending; }
         event.cheques.forEach(c => addCheque(cheques, c, event, event.allocations.flatMap(a => a.chequeAmounts.filter(x => x.chequeId === c.id).map(x => ({ invoiceId: a.invoiceId, amount: x.amount }))))); totalCash = nextCash;
+      } else if (event.kind === 'cheque-edit') {
+        const cheque = cheques.get(event.chequeId);
+        assert(cheque && cheque.shopId === event.shopId, 'Select a cheque belonging to this shop.');
+        assert(event.operatorId === 'me', 'Cheque details can only be edited by the owner.');
+        assert(event.previousId === (cheque.edits.at(-1)?.event.id ?? cheque.sourceEventId), 'The cheque changed on another device. Reopen it before editing.');
+        const { bank, number, chequeDate } = event;
+        text(bank, 'Bank', 120); text(number, 'Cheque number', 100);
+        assert(isDate(chequeDate), 'Choose a valid cheque date.');
+        assert(bank !== cheque.bank || number !== cheque.number || chequeDate !== cheque.date, 'Change at least one cheque detail.');
+        assert(![...cheques.values()].some(c => c.id !== cheque.id && c.bank.trim().toLowerCase() === bank.trim().toLowerCase() && c.number.trim().toLowerCase() === number.trim().toLowerCase()), 'This bank and cheque number have already been recorded.');
+        cheque.edits.push({ event, previous: { bank: cheque.bank, number: cheque.number, date: cheque.date } });
+        cheque.bank = bank; cheque.number = number; cheque.date = chequeDate;
       } else if (event.kind === 'cheque-status') {
         const cheque = cheques.get(event.chequeId); assert(cheque && cheque.shopId === event.shopId, 'Select a cheque belonging to this shop.');
         const allowed = cheque.status === 'received' ? ['deposited', 'returned'] : cheque.status === 'deposited' ? ['cleared', 'returned'] : [];
