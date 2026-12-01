@@ -10,7 +10,7 @@ body {margin:0}
 }
 .app-startup {
   min-height:100dvh;
-  background:#edf0f7;
+  background:#f4f5fa;
 }
 .app-startup img {border-radius:11px}
 .app-startup strong {color:#22233c;font-size:1.075rem}

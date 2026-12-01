@@ -17,6 +17,7 @@ function shortDate(date: string) {
 
 export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:LedgerData;date:string;route:string;warning:string;onAdd:()=>void;onNavigate:(page:'shops'|'cheques'|'stock'|'reports')=>void}){
   const [period,setPeriod]=useState<Period>('month');
+  const [selectedBar,setSelectedBar]=useState('');
   const month=calendarMonth(date);
   const [customFrom,setCustomFrom]=useState(month.from);
   const [customTo,setCustomTo]=useState(date);
@@ -36,6 +37,8 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
     const end=addDays(from,Math.min((index+1)*groupSize,dayCount)-1);
     return {date:start,label:start===end?shortDate(start):shortDate(start)+' – '+shortDate(end),sales};
   });
+  const recordedPoints=chartPoints.filter(point=>point.sales>0);
+  const activeBar=recordedPoints.find(point=>point.date===selectedBar) ?? recordedPoints.at(-1);
   const highest=chartPoints.reduce((max,point)=>Math.max(max,point.sales),1);
   const axisLabels=valid?[from,...(dayCount>7?[addDays(from,Math.floor((dayCount-1)/2))]:[]),...(from===to?[]:[to])]:[];
   const mix=[
@@ -49,10 +52,14 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
 
   return <section className="sales-dashboard" aria-label="Sales dashboard">
     <div className="dashboard-heading">
-      <div className="dashboard-periods" role="group" aria-label="Dashboard period">
-        {periods.map(option=><button key={option.value} type="button" aria-pressed={period===option.value} onClick={()=>setPeriod(option.value)}>{option.label}</button>)}
+      <div className="dashboard-heading-text">
+        <h2>Sales overview</h2>
+        {valid&&<p className="dashboard-period-label">{period==='month'?month.label:from===to?shortDate(to):shortDate(from)+' – '+shortDate(to)} <span aria-hidden="true">·</span> {route||'All routes'}</p>}
       </div>
       <button type="button" className="sales-entry" onClick={onAdd}>Record sales <ArrowRight size={16}/></button>
+    </div>
+    <div className="dashboard-periods" role="group" aria-label="Dashboard period">
+      {periods.map(option=><button key={option.value} type="button" aria-pressed={period===option.value} onClick={()=>setPeriod(option.value)}>{option.label}</button>)}
     </div>
     {period==='custom'&&<div className="dashboard-dates">
       <label className="field">From<input type="date" value={customFrom} onChange={event=>setCustomFrom(event.target.value)}/></label>
@@ -61,9 +68,8 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
     {!valid?<p role="alert">Choose a valid date range.</p>:<>
       {warning&&<p className="dashboard-status"><span/>{warning}</p>}
       {result.reviewDays>0&&<p role="alert" className="notice amber">{result.reviewDays} daily sales {result.reviewDays===1?'total needs':'totals need'} review. Those days show recorded invoice figures.</p>}
-      <p className="dashboard-period-label">{period==='month'?month.label:from===to?shortDate(to):shortDate(from)+' – '+shortDate(to)} · {route||'All routes'}</p>
       <div className="dashboard-board">
-        <div className="dashboard-metrics" aria-label="Sales overview">
+        <div className="dashboard-metrics">
           <SummaryMetric title="Total sales" icon={<BarChart3 size={17}/>} value={result.sales} detail={route?'Itemized sales':result.count+(result.count===1?' itemized invoice':' itemized invoices')}/>
           <SummaryMetric title="Est. gross profit" icon={<ChartPie size={17}/>} value={result.profit} detail="7% of sales"/>
           <SummaryMetric title="Cash collected" icon={<Wallet size={17}/>} value={result.cash} detail={money(result.cash-result.saleCash)+' from old balances'}/>
@@ -71,20 +77,38 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
         </div>
         <section className="dashboard-panel dashboard-trend-card">
           <div className="dashboard-panel-heading"><div><h3>Sales trend</h3><p>{groupSize>1?'Grouped sales totals in LKR':'Daily totals in LKR'}</p></div><span className="dashboard-icon"><BarChart3 size={18}/></span></div>
-          {result.sales>0?<div className="dashboard-trend" role="group" aria-label="Sales chart">
-            <div className="dashboard-scale" aria-hidden="true"><span>{money(highest)}</span><span>0</span></div>
-            <div className="dashboard-plot">
-              <div className="dashboard-columns" style={{gridTemplateColumns:`repeat(${chartPoints.length}, minmax(0, 1fr))`}}>
-                {chartPoints.map(point=><div className="dashboard-bar-slot" key={point.date} title={`${point.label} · ${money(point.sales)}`} aria-label={`${point.label}: ${money(point.sales)}`} role="img"><span className="dashboard-bar" style={{height:`${point.sales/highest*100}%`}}/></div>)}
-              </div>
-              <div className="dashboard-axis" aria-hidden="true">{axisLabels.map(day=><span key={day}>{shortDate(day)}</span>)}</div>
+          {activeBar?<>
+            <div className="dashboard-chart-reading">
+              <strong aria-live="polite">{money(activeBar.sales)}</strong>
+              <select aria-label="Inspect sales on a date" value={activeBar.date} onChange={event=>setSelectedBar(event.target.value)}>
+                {recordedPoints.map(point=><option key={point.date} value={point.date}>{point.label}</option>)}
+              </select>
             </div>
-          </div>:<p className="dashboard-empty"><CalendarDays size={21}/>No sales recorded for these dates.</p>}
+            <div className="dashboard-trend" role="group" aria-label="Sales chart">
+              <div className="dashboard-scale" aria-hidden="true"><span>{money(highest)}</span><span>0</span></div>
+              <div className="dashboard-plot">
+                <div className="dashboard-columns" style={{gridTemplateColumns:`repeat(${chartPoints.length}, minmax(0, 1fr))`}}>
+                  {chartPoints.map(point=><div
+                    className="dashboard-bar-slot"
+                    data-selected={point.date===activeBar.date}
+                    key={point.date}
+                    title={`${point.label} · ${money(point.sales)}`}
+                    aria-label={`${point.label}: ${money(point.sales)}`}
+                    role="img"
+                  >
+                    <span className="dashboard-bar" style={{height:`${point.sales/highest*100}%`}}/>
+                  </div>)}
+                </div>
+                <div className="dashboard-axis" aria-hidden="true">{axisLabels.map(day=><span key={day}>{shortDate(day)}</span>)}</div>
+              </div>
+            </div>
+          </>:<p className="dashboard-empty"><CalendarDays size={21}/>No sales recorded for these dates.</p>}
         </section>
         <section className="dashboard-panel dashboard-breakdown">
           <div className="dashboard-panel-heading"><div><h3>Sales breakdown</h3><p>Cash, cheques, and credit</p></div><span className="dashboard-icon"><ChartPie size={18}/></span></div>
           <div className="dashboard-mix">
-            <div className="dashboard-donut" style={split?{background:split}:undefined} aria-hidden="true"><span>Sales</span></div>
+            {result.sales>0&&<span className="sr-only">Cash accounts for {Math.round(cashAngle)} percent of sales.</span>}
+            <div className="dashboard-donut" style={split?{background:split}:undefined} aria-hidden="true"><span>{result.sales>0?<><strong>{Math.round(cashAngle)}%</strong><small>Cash share</small></>:<small>No sales</small>}</span></div>
             <ul>{mix.map(item=><li key={item.label}><span style={{background:item.color}}/><span>{item.label}</span><strong>{money(item.value)}</strong></li>)}</ul>
           </div>
         </section>
