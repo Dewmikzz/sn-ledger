@@ -18,6 +18,7 @@ function shortDate(date: string) {
 export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:LedgerData;date:string;route:string;warning:string;onAdd:()=>void;onNavigate:(page:'shops'|'cheques'|'stock'|'reports')=>void}){
   const [period,setPeriod]=useState<Period>('month');
   const [selectedBar,setSelectedBar]=useState('');
+  const [mobileChart,setMobileChart]=useState<'trend'|'breakdown'>('trend');
   const month=calendarMonth(date);
   const [customFrom,setCustomFrom]=useState(month.from);
   const [customTo,setCustomTo]=useState(date);
@@ -56,10 +57,10 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
         <h2>Sales overview</h2>
         {valid&&<p className="dashboard-period-label">{period==='month'?month.label:from===to?shortDate(to):shortDate(from)+' – '+shortDate(to)} <span aria-hidden="true">·</span> {route||'All routes'}</p>}
       </div>
-      <button type="button" className="sales-entry" onClick={onAdd}>Record sales <ArrowRight size={16}/></button>
-    </div>
-    <div className="dashboard-periods" role="group" aria-label="Dashboard period">
+      <div className="dashboard-periods" role="group" aria-label="Dashboard period">
       {periods.map(option=><button key={option.value} type="button" aria-pressed={period===option.value} onClick={()=>setPeriod(option.value)}>{option.label}</button>)}
+      </div>
+      <button type="button" className="sales-entry" onClick={onAdd}>Record sales <ArrowRight size={16}/></button>
     </div>
     {period==='custom'&&<div className="dashboard-dates">
       <label className="field">From<input type="date" value={customFrom} onChange={event=>setCustomFrom(event.target.value)}/></label>
@@ -68,12 +69,16 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
     {!valid?<p role="alert">Choose a valid date range.</p>:<>
       {warning&&<p className="dashboard-status"><span/>{warning}</p>}
       {result.reviewDays>0&&<p role="alert" className="notice amber">{result.reviewDays} daily sales {result.reviewDays===1?'total needs':'totals need'} review. Those days show recorded invoice figures.</p>}
-      <div className="dashboard-board">
+      <div className="dashboard-board" data-chart={mobileChart}>
         <div className="dashboard-metrics">
           <SummaryMetric title="Total sales" icon={<BarChart3 size={17}/>} value={result.sales} detail={route?'Itemized sales':result.count+(result.count===1?' itemized invoice':' itemized invoices')}/>
           <SummaryMetric title="Est. gross profit" icon={<ChartPie size={17}/>} value={result.profit} detail="7% of sales"/>
           <SummaryMetric title="Cash collected" icon={<Wallet size={17}/>} value={result.cash} detail={money(result.cash-result.saleCash)+' from old balances'}/>
           <SummaryMetric title="New credit" icon={<Banknote size={17}/>} value={result.newCredit}/>
+        </div>
+        <div className="dashboard-chart-views" role="group" aria-label="Sales chart view">
+          <button type="button" aria-pressed={mobileChart==='trend'} onClick={()=>setMobileChart('trend')}>Sales trend</button>
+          <button type="button" aria-pressed={mobileChart==='breakdown'} onClick={()=>setMobileChart('breakdown')}>Sales breakdown</button>
         </div>
         <section className="dashboard-panel dashboard-trend-card">
           <div className="dashboard-panel-heading"><div><h3>Sales trend</h3><p>{groupSize>1?'Grouped sales totals in LKR':'Daily totals in LKR'}</p></div><span className="dashboard-icon"><BarChart3 size={18}/></span></div>

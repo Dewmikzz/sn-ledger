@@ -56,8 +56,8 @@ describe('Production PWA Manifest and Offline Service Worker', () => {
     expect(manifest.name).toBe('Pshycowork');
     expect(manifest.short_name).toBe('Pshycowork');
     expect(manifest.display).toBe('fullscreen');
-    expect(manifest.theme_color).toBe('#f4f5fa');
-    expect(manifest.background_color).toBe('#f4f5fa');
+    expect(manifest.theme_color).toBe('#f5f4f2');
+    expect(manifest.background_color).toBe('#f5f4f2');
     expect(manifest.start_url).toBe('/');
     expect(manifest.scope).toBe('/');
 

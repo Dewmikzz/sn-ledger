@@ -1,3 +1,4 @@
+import { PagedList } from './PagedList';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, Boxes, ClipboardCheck, Package, Pencil, Plus, Search, Truck, Warehouse } from 'lucide-react';
 import { money, newId } from './domain';
@@ -147,14 +148,14 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
         <button type="button" className="button secondary" onClick={() => setView({ type: 'audit' })}><ClipboardCheck size={17}/>Warehouse audit</button>
         <button type="button" className="button primary" disabled={!writable} onClick={() => setView({ type: 'edit' })}><Plus size={17}/>Add item</button>
       </div>
-      {error ? <p role="alert" className="stock-empty error-text">{error}</p> : items === null ? <p role="status" className="stock-empty">Loading inventory…</p> : filtered.length ? <div className="stock-table">
+      {error ? <p role="alert" className="stock-empty error-text">{error}</p> : items === null ? <p role="status" className="stock-empty">Loading inventory…</p> : filtered.length ? <PagedList key={query} label="inventory" items={filtered}>{visible=><div className="stock-table">
         <div className="stock-table-heading"><span>Item</span><span>Warehouse</span><span>Lorry</span></div>
-        {filtered.map(item => <button key={item.id} type="button" className="stock-item-row" onClick={() => showDetails(item.id)}>
+        {visible.map(item => <button key={item.id} type="button" className="stock-item-row" onClick={() => showDetails(item.id)}>
           <span><strong>{item.name}</strong><small>{[item.sku, labelPackaging(item)].filter(Boolean).join(' · ')}</small></span>
           <span><small className="stock-mobile-label">Warehouse</small><strong>{item.quantity.toLocaleString()} units</strong><StockVariance sku={item.sku} variances={variances}/></span>
           <span><small className="stock-mobile-label">Lorry</small><strong>{(item.lorryQuantity ?? 0).toLocaleString()} units</strong></span>
         </button>)}
-      </div> : <div className="stock-empty"><Package size={25}/><h3>{all.length ? 'No matching items' : 'No stock items yet'}</h3><p>{all.length ? 'Try another item name or SKU.' : 'Add an item to set its prices and pack or box quantities.'}</p></div>}
+      </div>}</PagedList> : <div className="stock-empty"><Package size={25}/><h3>{all.length ? 'No matching items' : 'No stock items yet'}</h3><p>{all.length ? 'Try another item name or SKU.' : 'Add an item to set its prices and pack or box quantities.'}</p></div>}
     </section>
     {view?.type === 'sold' && <SoldStockReport items={all} mode={mode} onClose={() => setView(null)} notify={notify}/>}
     {view?.type === 'audit' && <StockAudit mode={mode} onClose={() => setView(null)}/>}

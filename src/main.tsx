@@ -47,7 +47,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
           minHeight: '100dvh',
           display: 'grid',
           placeItems: 'center',
-          background: '#f4f5fa',
+          background: '#f5f4f2',
           color: '#f3f0e8',
           padding: '24px',
           fontFamily: 'system-ui, -apple-system, sans-serif'

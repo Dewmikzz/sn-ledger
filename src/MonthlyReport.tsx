@@ -1,3 +1,4 @@
+import { PagedList } from './PagedList';
 import { useMemo, useState } from 'react';
 import { Download, FileText } from 'lucide-react';
 import { downloadA4Report } from './a4Report';
@@ -104,11 +105,11 @@ export function MonthlyReport({ data, initialDate, warning }: { data: LedgerData
       {notes.map(note => <p key={note} className="notice neutral">{note}</p>)}
       <div className="panel monthly-report-table">
         <h2>Day-by-day totals</h2>
-        {report.lines.length === 0 ? <p>No sales or collections for this month.</p> : <table>
+        {report.lines.length === 0 ? <p>No sales or collections for this month.</p> : <PagedList key={month} label="report" items={report.lines}>{visible=><table>
           <thead><tr><th scope="col">Date</th>{fields.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr></thead>
-          <tbody>{report.lines.map(([day, amounts]) => <tr key={day}><th scope="row">{reportDate(day)}</th>
+          <tbody>{visible.map(([day, amounts]) => <tr key={day}><th scope="row">{reportDate(day)}</th>
             {fields.map(([key, label]) => <td key={key} data-label={label}>{money(amounts[key])}</td>)}</tr>)}</tbody>
-        </table>}
+        </table>}</PagedList>}
       </div>
     </> : <p>Choose a report month.</p>}
   </section>;
