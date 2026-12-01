@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent } from 'react';
 import { ArrowRight } from 'lucide-react';
 
-export function SlideUnlock({ checking }: { checking: boolean }) {
+export function SlideUnlock({ checking, disabled }: { checking: boolean; disabled: boolean }) {
   const handle = useRef<HTMLSpanElement>(null);
   const gesture = useRef<{ id: number; start: number; distance: number } | null>(null);
   const skipClick = useRef(false);
@@ -27,7 +27,7 @@ export function SlideUnlock({ checking }: { checking: boolean }) {
   return <button
     type="button"
     className="lock-slide"
-    disabled={checking}
+    disabled={checking || disabled}
     data-dragging={dragging}
     onPointerDown={start}
     onPointerMove={event => {
