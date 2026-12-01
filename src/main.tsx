@@ -4,6 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import './styles.css';
 import './theme.css';
+import './night.css';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -46,28 +47,28 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
           minHeight: '100dvh',
           display: 'grid',
           placeItems: 'center',
-          background: '#f1f4f8',
+          background: '#0c0e14',
           color: '#f3f0e8',
           padding: '24px',
           fontFamily: 'system-ui, -apple-system, sans-serif'
         }}>
           <div style={{
             maxWidth: '460px',
-            background: '#ffffff',
-            color: '#141e34',
+            background: '#171a23',
+            color: '#f3f5fb',
             borderRadius: '20px',
             padding: '28px 24px',
             boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
             textAlign: 'center'
           }}>
-            <h2 style={{ margin: '0 0 10px', fontSize: '1.3rem', color: '#141e34' }}>Ledger Session Recovered</h2>
-            <p style={{ margin: '0 0 16px', fontSize: '0.9rem', color: '#4a5d52', lineHeight: '1.4' }}>
+            <h2 style={{ margin: '0 0 10px', fontSize: '1.3rem', color: '#f3f5fb' }}>Ledger Session Recovered</h2>
+            <p style={{ margin: '0 0 16px', fontSize: '0.9rem', color: '#aeb7c9', lineHeight: '1.4' }}>
               The application encountered a display issue while opening.
             </p>
             {this.state.error?.message && (
               <div style={{
-                background: '#fdf2f2',
-                color: '#b91c1c',
+                background: '#392128',
+                color: '#ffb4b8',
                 padding: '10px 12px',
                 borderRadius: '8px',
                 fontSize: '0.8rem',
@@ -79,12 +80,12 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 {this.state.error.message}
               </div>
             )}
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
               <button
                 type="button"
                 onClick={this.handleReload}
                 style={{
-                  background: '#1554cc',
+                  background: '#315bdd',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '10px',
@@ -99,9 +100,9 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 type="button"
                 onClick={this.handleReset}
                 style={{
-                  background: '#e9f0ff',
-                  color: '#1554cc',
-                  border: '1px solid #d4ded6',
+                  background: '#232b40',
+                  color: '#d7e2ff',
+                  border: '1px solid #424a5c',
                   borderRadius: '10px',
                   padding: '10px 18px',
                   fontWeight: 600,
