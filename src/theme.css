@@ -61,9 +61,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ledger-shell .profile-control {gap:7px;padding-inline:10px;color:var(--green);border-radius:9px}
 .ledger-shell .profile-control:hover {background:var(--mint)}
 .drawer-scrim,.shop-back,.mobile-sync {display:none}
-.topbar-search .search-box {width:clamp(180px,24vw,335px)}
-.topbar-search input {width:100%;min-height:40px}
-@media(max-width:900px){.topbar-search {display:none}}
 .sales-dashboard {margin-bottom:26px}
 .dashboard-heading,.dashboard-day-heading,.dashboard-panel-heading {display:flex;justify-content:space-between;align-items:center;gap:12px}
 .dashboard-heading,.dashboard-day-heading {flex-wrap:wrap;margin:0 0 12px}
@@ -546,7 +543,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:900px) {
   .ledger-shell .topbar {position:relative;min-height:calc(56px + env(safe-area-inset-top));height:auto;padding:env(safe-area-inset-top) 12px 0;z-index:13}
   .ledger-shell .topbar-left,.ledger-shell .topbar-right {gap:3px;min-width:0}
-  .ledger-shell .topbar-title {line-height:1.2}
   .ledger-shell .profile-control,.ledger-shell .topbar-right .icon-button {width:44px;min-width:44px;min-height:44px;padding:0;justify-content:center}
   .ledger-shell .profile-control>svg {display:block}
   .ledger-shell .profile-name,.ledger-shell .sync-indicator,.ledger-shell .topbar-divider {display:none}

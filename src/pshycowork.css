@@ -44,7 +44,6 @@
   }
   .brand strong,.lock-brand span {font-weight:800;letter-spacing:-.045em}
   .brand span {font-size:.62rem;letter-spacing:.075em;color:var(--muted)}
-  .ledger-shell .topbar-title {letter-spacing:-.03em}
   .agency-info,.demo-banner {background:#faf6f1;border-color:var(--line)}
   .agency-info img {object-fit:contain;padding:0}
   .primary {background:var(--forest);border-color:var(--forest)}
@@ -370,4 +369,68 @@
 }
 @media print {
   .home-views,.list-pager {display:none}
+}
+
+@media screen {
+  .topbar-brand {
+    position:relative;
+    isolation:isolate;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    min-width:0;
+    min-height:40px;
+    padding:4px 13px 4px 5px;
+    overflow:hidden;
+    border:1px solid #fff;
+    border-radius:12px;
+    background:linear-gradient(124deg,#ffffffea,#fff6f199 70%,#ffe8dca0);
+    backdrop-filter:blur(8px);
+    box-shadow:0 1px 4px #422f2412,0 4px 12px #4936290e,inset 0 0 0 1px #e8dacf90;
+    color:var(--ink);
+    line-height:1;
+    text-decoration:none;
+  }
+  .topbar-brand img {
+    width:29px;
+    height:29px;
+    flex:none;
+    border:1px solid #eee5db;
+    border-radius:8px;
+    background:#fff;
+  }
+  .topbar-brand strong {
+    font-size:.96rem;
+    font-weight:800;
+    letter-spacing:-.045em;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .topbar-brand::after {
+    content:"";
+    position:absolute;
+    z-index:-1;
+    inset:0;
+    background:linear-gradient(110deg,transparent 30%,#fff 49%,transparent 68%);
+    opacity:.85;
+    transform:translateX(-110%);
+    pointer-events:none;
+  }
+  .topbar-brand:is(:hover,:focus-visible) {box-shadow:0 2px 9px #8c53372a}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .topbar-brand::after {animation:brand-sheen 1.35s .18s ease-out both}
+  .topbar-brand:is(:hover,:focus-visible)::after {animation:brand-sheen-interaction .85s ease-out both}
+}
+@keyframes brand-sheen {
+  from {transform:translateX(-110%)}
+  to {transform:translateX(110%)}
+}
+@keyframes brand-sheen-interaction {
+  from {transform:translateX(-110%)}
+  to {transform:translateX(110%)}
+}
+@media screen and (max-width:900px) {
+  .topbar-brand {min-height:44px;padding-inline:5px 9px}
 }
