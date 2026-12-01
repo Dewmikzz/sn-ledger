@@ -46,7 +46,7 @@ export function MonthlyReport({ data, initialDate, warning }: { data: LedgerData
 
   const reviewNote = report?.totals.reviewDays ? 'Some daily totals are below the recorded invoices. Those days use invoice figures.' : '';
   const notes = [warning, reviewNote].filter(Boolean);
-  const filename = 'si-ledger-monthly-' + month;
+  const filename = 'pshycowork-monthly-' + month;
 
   function exportCsv() {
     if (!report) return;

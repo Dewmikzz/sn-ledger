@@ -77,7 +77,7 @@ export function SoldStockReport({ items, mode, onClose, notify }: {
 
   return <Modal title="Import sold stock" onClose={() => { if (!busy) onClose(); }}>
     <div className="modal-body">
-      <p className="field-help">Upload the Lakmee Day Stock Movement Report. SI Ledger matches Product SKU and deducts Sold Qty from the lorry.</p>
+      <p className="field-help">Upload the Lakmee Day Stock Movement Report. Pshycowork matches Product SKU and deducts Sold Qty from the lorry.</p>
       <form onSubmit={event => { event.preventDefault(); void preview(); }}>
         <Field label="Sales date"><input required type="date" value={date} max={businessDate()} disabled={busy} onChange={event => {
           setDate(event.target.value); setReviewed([]); setMessage('');

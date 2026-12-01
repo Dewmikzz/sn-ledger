@@ -1,4 +1,4 @@
-import {useMemo,useState} from 'react';
+import {useMemo,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {printThermalSlip,type RollWidth} from './thermalPrint';
 import {ArrowRight,Banknote,BarChart3,Boxes,CalendarDays,ChartPie,ChevronRight,CreditCard,FileText,Printer,Store,Wallet} from 'lucide-react';
@@ -52,6 +52,7 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
       <div className="dashboard-periods" role="group" aria-label="Dashboard period">
         {periods.map(option=><button key={option.value} type="button" aria-pressed={period===option.value} onClick={()=>setPeriod(option.value)}>{option.label}</button>)}
       </div>
+      <button type="button" className="sales-entry" onClick={onAdd}>Record sales <ArrowRight size={16}/></button>
     </div>
     {period==='custom'&&<div className="dashboard-dates">
       <label className="field">From<input type="date" value={customFrom} onChange={event=>setCustomFrom(event.target.value)}/></label>
@@ -60,31 +61,13 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
     {!valid?<p role="alert">Choose a valid date range.</p>:<>
       {warning&&<p className="dashboard-status"><span/>{warning}</p>}
       {result.reviewDays>0&&<p role="alert" className="notice amber">{result.reviewDays} daily sales {result.reviewDays===1?'total needs':'totals need'} review. Those days show recorded invoice figures.</p>}
+      <p className="dashboard-period-label">{period==='month'?month.label:from===to?shortDate(to):shortDate(from)+' – '+shortDate(to)} · {route||'All routes'}</p>
       <div className="dashboard-board">
-        <section className="sales-summary">
-          <div className="sales-summary-header">
-            <p>{period==='month'?month.label:from===to?shortDate(to):`${shortDate(from)} – ${shortDate(to)}`}</p>
-            <h2>Sales overview</h2>
-          </div>
-          <div className="sales-total"><span>Total sales</span><strong>{money(result.sales)}</strong><small>{route?`${route} · itemized sales`:'All routes'}</small></div>
-          <button type="button" className="sales-entry" onClick={onAdd}>Record sales <ArrowRight size={15}/></button>
-          <span className="sales-art" aria-hidden="true"><img src="/icons/ledger-mark-192.png" alt="" width="72" height="72"/></span>
-        </section>
-        <div className="dashboard-center">
-          <nav className="dashboard-shortcuts" aria-label="Ledger shortcuts">
-            <button type="button" onClick={()=>onNavigate('shops')}><span><Store size={20}/></span>Shops</button>
-            <button type="button" onClick={()=>onNavigate('cheques')}><span><CreditCard size={20}/></span>Cheques</button>
-            <button type="button" onClick={()=>onNavigate('stock')}><span><Boxes size={20}/></span>Stock</button>
-            <button type="button" onClick={()=>onNavigate('reports')}><span><FileText size={20}/></span>Reports</button>
-          </nav>
-          <section className="dashboard-panel dashboard-finances">
-            <div className="dashboard-panel-heading"><div><h3>Sales summary</h3><p>{result.count} itemized {result.count===1?'invoice':'invoices'}</p></div><span className="dashboard-icon"><Wallet size={19}/></span></div>
-            <div className="sales-metrics">
-              <div><span><ChartPie size={16}/>Est. gross profit</span><strong>{money(result.profit)}</strong><small>7% of sales</small></div>
-              <div><span><Wallet size={16}/>Cash collected</span><strong>{money(result.cash)}</strong><small>{money(result.cash-result.saleCash)} from old balances</small></div>
-              <div><span><Banknote size={16}/>New credit</span><strong>{money(result.newCredit)}</strong></div>
-            </div>
-          </section>
+        <div className="dashboard-metrics" aria-label="Sales overview">
+          <SummaryMetric title="Total sales" icon={<BarChart3 size={17}/>} value={result.sales} detail={route?'Itemized sales':result.count+(result.count===1?' itemized invoice':' itemized invoices')}/>
+          <SummaryMetric title="Est. gross profit" icon={<ChartPie size={17}/>} value={result.profit} detail="7% of sales"/>
+          <SummaryMetric title="Cash collected" icon={<Wallet size={17}/>} value={result.cash} detail={money(result.cash-result.saleCash)+' from old balances'}/>
+          <SummaryMetric title="New credit" icon={<Banknote size={17}/>} value={result.newCredit}/>
         </div>
         <section className="dashboard-panel dashboard-trend-card">
           <div className="dashboard-panel-heading"><div><h3>Sales trend</h3><p>{groupSize>1?'Grouped sales totals in LKR':'Daily totals in LKR'}</p></div><span className="dashboard-icon"><BarChart3 size={18}/></span></div>
@@ -98,7 +81,6 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
             </div>
           </div>:<p className="dashboard-empty"><CalendarDays size={21}/>No sales recorded for these dates.</p>}
         </section>
-        <aside className="dashboard-side">
         <section className="dashboard-panel dashboard-breakdown">
           <div className="dashboard-panel-heading"><div><h3>Sales breakdown</h3><p>Cash, cheques, and credit</p></div><span className="dashboard-icon"><ChartPie size={18}/></span></div>
           <div className="dashboard-mix">
@@ -106,15 +88,28 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate}:{data:
             <ul>{mix.map(item=><li key={item.label}><span style={{background:item.color}}/><span>{item.label}</span><strong>{money(item.value)}</strong></li>)}</ul>
           </div>
         </section>
+          <nav className="dashboard-shortcuts" aria-label="Ledger shortcuts">
+            <button type="button" onClick={()=>onNavigate('shops')}><span><Store size={20}/></span>Shops</button>
+            <button type="button" onClick={()=>onNavigate('cheques')}><span><CreditCard size={20}/></span>Cheques</button>
+            <button type="button" onClick={()=>onNavigate('stock')}><span><Boxes size={20}/></span>Stock</button>
+            <button type="button" onClick={()=>onNavigate('reports')}><span><FileText size={20}/></span>Reports</button>
+          </nav>
         <section className="stock-feature">
           <span className="stock-feature-icon"><Boxes size={25}/></span>
           <h3>Warehouse &amp; Lorry</h3>
           <p>Check both stock balances and record a load.</p>
           <button type="button" onClick={()=>onNavigate('stock')}>Open inventory <ChevronRight size={16}/></button>
         </section>
-        </aside>
       </div>
     </>}
+  </section>;
+}
+
+function SummaryMetric({title,icon,value,detail}:{title:string;icon:ReactNode;value:number;detail?:string}) {
+  return <section className="dashboard-metric">
+    <h3><span className="dashboard-icon">{icon}</span>{title}</h3>
+    <strong>{money(value)}</strong>
+    {detail&&<small>{detail}</small>}
   </section>;
 }
 

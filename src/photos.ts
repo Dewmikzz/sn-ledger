@@ -29,7 +29,7 @@ interface PhotoDB extends DBSchema {
   photos: { key: string; value: StoredPhoto; indexes: { mode: PhotoMode } };
 }
 interface BackupPhoto extends PhotoRecord { path: string }
-interface PhotoManifest { version: 1; app: 'Saman Indika Ledger'; mode: PhotoMode; exportedAt: string; photos: BackupPhoto[] }
+interface PhotoManifest { version: 1; app: 'Pshycowork' | 'Saman Indika Ledger'; mode: PhotoMode; exportedAt: string; photos: BackupPhoto[] }
 const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 const MAX_ARCHIVE_BYTES = 200 * 1024 * 1024;
 const MAX_PHOTOS = 1000;
@@ -120,7 +120,7 @@ export async function exportPhotos(mode: PhotoMode, selectedIds?: string[]): Pro
   if (selection && selection.size !== photos.length) throw new Error('Some selected photos are not available on this device.');
   if (photos.length > MAX_PHOTOS || photos.reduce((sum, photo) => sum + photo.size, 0) > MAX_ARCHIVE_BYTES - 1024 * 1024) throw new Error('This backup exceeds 200 MB. Export fewer photos at a time.');
   const exportedAt = new Date().toISOString();
-  const manifest: PhotoManifest = { version: 1, app: 'Saman Indika Ledger', mode, exportedAt, photos: [] };
+  const manifest: PhotoManifest = { version: 1, app: 'Pshycowork', mode, exportedAt, photos: [] };
   const files: Record<string, Uint8Array<ArrayBuffer>> = {};
   for (const photo of photos) {
     const path = `photos/${photo.id}.${MIME_EXT[photo.mime]}`;
@@ -190,8 +190,8 @@ function validTimestamp(value: unknown): value is string { return typeof value =
 function parseManifest(bytes: Uint8Array, mode: PhotoMode): PhotoManifest {
   let manifest: PhotoManifest;
   try { manifest = JSON.parse(strFromU8(bytes)); } catch { throw new Error('The backup manifest is not valid JSON.'); }
-  if (!manifest || manifest.version !== 1 || manifest.app !== 'Saman Indika Ledger' || manifest.mode !== mode
-    || !validTimestamp(manifest.exportedAt) || !Array.isArray(manifest.photos) || manifest.photos.length > MAX_PHOTOS) throw new Error('Use a version 1 Saman Indika Ledger backup from the same demo/live mode.');
+  if (!manifest || manifest.version !== 1 || !['Pshycowork', 'Saman Indika Ledger'].includes(manifest.app) || manifest.mode !== mode
+    || !validTimestamp(manifest.exportedAt) || !Array.isArray(manifest.photos) || manifest.photos.length > MAX_PHOTOS) throw new Error('Use a version 1 Pshycowork or SI Ledger backup from the same demo/live mode.');
   const ids = new Set<string>();
   for (const photo of manifest.photos) {
     if (!photo || typeof photo !== 'object') throw new Error('The backup contains invalid photo metadata.');

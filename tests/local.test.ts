@@ -80,6 +80,7 @@ describe('local original photos and ZIP backups', () => {
     const backup = await exportPhotos('demo');
     const files = unzipSync(new Uint8Array(await backup.arrayBuffer()));
     const manifest = JSON.parse(strFromU8(files['manifest.json']));
+    expect(manifest.app).toBe('Pshycowork');
     expect(manifest.photos[0]).toMatchObject({ ownerId: 'invoice-1', deviceId: 'capturing-phone', path: 'photos/photo-1.jpg' });
     expect((await listPhotos('demo'))[0].backedUpAt).toBeTruthy();
     await removePhoto('photo-1', 'demo');
@@ -87,6 +88,9 @@ describe('local original photos and ZIP backups', () => {
     expect(await (await getPhoto('photo-1', 'demo'))!.text()).toEqual(await original.text());
     expect(await restorePhotos(backup, 'demo')).toEqual({ restored: 0, skipped: 1 });
     await expect(restorePhotos(backup, 'live')).rejects.toThrow('same demo/live mode');
+    files['manifest.json'] = strToU8(JSON.stringify({ ...manifest, app: 'Saman Indika Ledger' }));
+    await removePhoto('photo-1', 'demo');
+    expect(await restorePhotos(zipBlob(files), 'demo')).toEqual({ restored: 1, skipped: 0 });
   });
   it('supports selected-photo backups and rejects accidental identifier reuse', async () => {
     await savePhoto(photo(), metadata('photo-1'));

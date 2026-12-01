@@ -77,7 +77,7 @@ export async function downloadA4Report(report: A4Report, base: string) {
     context.textAlign = 'left';
     context.fillStyle = '#214b86';
     context.font = 'bold 11px Arial, sans-serif';
-    context.fillText('SI LEDGER', margin, 37);
+    context.fillText('PSHYCOWORK', margin, 37);
     context.fillStyle = '#172339';
     context.font = 'bold 24px Arial, sans-serif';
     context.fillText(report.title, margin, 55);

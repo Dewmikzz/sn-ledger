@@ -4,7 +4,7 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import './styles.css';
 import './theme.css';
-import './night.css';
+import './pshycowork.css';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -25,7 +25,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('SI Ledger unhandled error:', error, errorInfo);
+    console.error('Pshycowork unhandled error:', error, errorInfo);
   }
 
   handleReload = () => {
@@ -47,28 +47,28 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
           minHeight: '100dvh',
           display: 'grid',
           placeItems: 'center',
-          background: '#0c0e14',
+          background: '#edf0f7',
           color: '#f3f0e8',
           padding: '24px',
           fontFamily: 'system-ui, -apple-system, sans-serif'
         }}>
           <div style={{
             maxWidth: '460px',
-            background: '#171a23',
-            color: '#f3f5fb',
+            background: '#ffffff',
+            color: '#22233c',
             borderRadius: '20px',
             padding: '28px 24px',
             boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
             textAlign: 'center'
           }}>
-            <h2 style={{ margin: '0 0 10px', fontSize: '1.3rem', color: '#f3f5fb' }}>Ledger Session Recovered</h2>
-            <p style={{ margin: '0 0 16px', fontSize: '0.9rem', color: '#aeb7c9', lineHeight: '1.4' }}>
+            <h2 style={{ margin: '0 0 10px', fontSize: '1.3rem', color: '#22233c' }}>Ledger Session Recovered</h2>
+            <p style={{ margin: '0 0 16px', fontSize: '0.9rem', color: '#525c74', lineHeight: '1.4' }}>
               The application encountered a display issue while opening.
             </p>
             {this.state.error?.message && (
               <div style={{
-                background: '#392128',
-                color: '#ffb4b8',
+                background: '#f9e8ed',
+                color: '#a52f50',
                 padding: '10px 12px',
                 borderRadius: '8px',
                 fontSize: '0.8rem',
@@ -85,7 +85,7 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 type="button"
                 onClick={this.handleReload}
                 style={{
-                  background: '#315bdd',
+                  background: '#484aa1',
                   color: '#ffffff',
                   border: 'none',
                   borderRadius: '10px',
@@ -100,9 +100,9 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 type="button"
                 onClick={this.handleReset}
                 style={{
-                  background: '#232b40',
-                  color: '#d7e2ff',
-                  border: '1px solid #424a5c',
+                  background: '#eeedfc',
+                  color: '#434698',
+                  border: '1px solid #dce2ef',
                   borderRadius: '10px',
                   padding: '10px 18px',
                   fontWeight: 600,

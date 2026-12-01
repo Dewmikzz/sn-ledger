@@ -53,11 +53,11 @@ describe('Production PWA Manifest and Offline Service Worker', () => {
     expect(existsSync('dist/manifest.webmanifest')).toBe(true);
     const manifest = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf-8'));
     expect(manifest.id).toBe('/');
-    expect(manifest.name).toBe('Saman Indika Ledger');
-    expect(manifest.short_name).toBe('SI Ledger');
+    expect(manifest.name).toBe('Pshycowork');
+    expect(manifest.short_name).toBe('Pshycowork');
     expect(manifest.display).toBe('fullscreen');
-    expect(manifest.theme_color).toBe('#0c0e14');
-    expect(manifest.background_color).toBe('#0c0e14');
+    expect(manifest.theme_color).toBe('#edf0f7');
+    expect(manifest.background_color).toBe('#edf0f7');
     expect(manifest.start_url).toBe('/');
     expect(manifest.scope).toBe('/');
 
@@ -113,7 +113,7 @@ describe('App Component Rendering', () => {
     const App = (await import('../src/App')).default;
     const html = renderToString(React.createElement(App));
     expect(html).toBeTruthy();
-    expect(html).toContain('SI Ledger');
+    expect(html).toContain('Pshycowork');
   });
 });
 

@@ -99,7 +99,7 @@ async function main() {
       const id = `test-${batch}-${number}`;
       try {
         await webpush.sendNotification({ endpoint, keys: { auth, p256dh } }, JSON.stringify({
-          id, title: `SI Ledger test ${number}/5`, body: 'Phone notification test.',
+          id, title: `Pshycowork test ${number}/5`, body: 'Phone notification test.',
         }), { TTL: 300, urgency: 'high', topic: id, timeout: 12_000 });
       } catch (problem) {
         const status = (problem as { statusCode?: number }).statusCode;

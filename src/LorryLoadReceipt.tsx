@@ -56,7 +56,7 @@ export function LorryLoadReceipt({ receipt, costs, onClose }: { receipt: LoadRec
     </div>
     {createPortal(<div ref={source} className="thermal-print-source" aria-hidden="true">
       <article className="thermal-slip thermal-80 audit-slip">
-        <header><strong>SI Ledger</strong><div>Warehouse to Lorry</div><div>{date}</div></header>
+        <header><strong>Pshycowork</strong><div>Warehouse to Lorry</div><div>{date}</div></header>
         <dl><div><dt>Load {reference}</dt></div></dl>
         <p>{summary}</p>
         <ul>{rows.map((row, index) => <li key={receipt.lines[index].itemId}>

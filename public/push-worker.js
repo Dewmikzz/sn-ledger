@@ -4,7 +4,7 @@ self.addEventListener('push', event => {
   if (!reminder || typeof reminder.title !== 'string' || typeof reminder.body !== 'string') return;
   event.waitUntil(self.registration.showNotification(reminder.title, {
     body: reminder.body,
-    icon: '/icons/ledger-mark-192.png',
+    icon: '/icons/pshycowork-192.png',
     tag: typeof reminder.id === 'string' ? reminder.id : 'si-ledger',
     data: { kind: reminder.kind === 'cheque' ? 'cheque' : 'profit' },
   }));

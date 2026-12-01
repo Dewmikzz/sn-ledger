@@ -7,22 +7,22 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons/*.png'],
+      includeAssets: ['icons/pshycowork-*.png'],
       manifest: {
         id: '/',
-        name: 'Saman Indika Ledger',
-        short_name: 'SI Ledger',
+        name: 'Pshycowork',
+        short_name: 'Pshycowork',
         description: 'Daily collections, credit & cheques',
-        theme_color: '#0c0e14',
-        background_color: '#0c0e14',
+        theme_color: '#edf0f7',
+        background_color: '#edf0f7',
         display: 'fullscreen',
         orientation: 'any',
         start_url: '/',
         scope: '/',
         icons: [
-          { src: '/icons/ledger-mark-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/icons/ledger-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/icons/ledger-icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+          { src: '/icons/pshycowork-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/pshycowork-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/pshycowork-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
         ]
       },
       workbox: {

@@ -40,7 +40,7 @@ export async function registerBiometrics(mode: string, operator: string, operato
     publicKey: {
       challenge,
       rp: {
-        name: 'Saman Indika Ledger',
+        name: 'Pshycowork',
         ...(rpId ? { id: rpId } : {})
       },
       user: {

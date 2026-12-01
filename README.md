@@ -1,8 +1,8 @@
-# Saman Indika Ledger
+# Pshycowork
 
 **Daily collections, credit & cheques**
 
-A phone-first, installable collections ledger for **Saman Indika**, Lakmee distribution agency, **Polonnaruwa, Sri Lanka**. The home-screen name is **SI Ledger**. Developed by **Dewmika Anusara** · [dew.pshycolab.com](https://dew.pshycolab.com).
+A phone-first, installable collections ledger for **Saman Indika**, Lakmee distribution agency, **Polonnaruwa, Sri Lanka**. The home-screen name is **Pshycowork**. Developed by **Dewmika Anusara** · [dew.pshycolab.com](https://dew.pshycolab.com).
 
 The app records what happens after a Lakmee invoice: receipt photos, cash, credit, cheques, later collections, and daily cash reconciliation. It does not create invoices or manage products, inventory, or customer accounts.
 

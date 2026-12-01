@@ -97,7 +97,7 @@ export async function createThermalPng(receipt: ThermalReceipt) {
     y += 9;
   }
 
-  line('SI Ledger', 22, true, true);
+  line('Pshycowork', 22, true, true);
   line(receipt.title, 16, false, true);
   line(receipt.date, 14, false, true);
   divider();

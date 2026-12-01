@@ -75,33 +75,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .dashboard-dates {display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
 .dashboard-status {display:flex;align-items:center;gap:6px;margin:0 0 10px;color:var(--muted);font-size:.76rem}
 .dashboard-status span {width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#1554cc}
-.dashboard-board {
-  display:grid;
-  grid-template-columns:minmax(0,1.08fr) minmax(0,1.35fr) minmax(190px,.85fr);
-  align-items:stretch;
-  gap:15px;
-}
-.sales-summary {
-  position:relative;
-  isolation:isolate;
-  display:flex;
-  flex-direction:column;
-  align-items:flex-start;
-  overflow:hidden;
-  min-width:0;
-  min-height:235px;
-  padding:clamp(15px,2.2vw,24px);
-  border-radius:20px;
-  background:linear-gradient(140deg,#0087d8 0%,#075cdd 52%,#153fc4 100%);
-  color:#fff;
-  box-shadow:0 8px 16px #1557d832;
-}
-.sales-summary-header h2 {font-size:clamp(1.2rem,2.2vw,1.6rem);font-weight:720}
-.sales-summary-header p,.sales-summary small {color:#ecf6ff;font-size:.75rem}
-.sales-summary-header p {margin:0 0 5px}
-.sales-total {display:grid;gap:2px;margin:13px 0 15px}
-.sales-total span {font-size:.81rem;color:#fff}
-.sales-total strong {font-size:clamp(1.46rem,2.55vw,2.45rem);font-weight:730;line-height:1.12;letter-spacing:-.055em;overflow-wrap:anywhere}
+.dashboard-board {display:grid;align-items:stretch}
 .sales-entry,.stock-feature button {
   display:inline-flex;
   align-items:center;
@@ -118,37 +92,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   box-shadow:0 2px 8px #15254725;
 }
 .sales-entry:hover,.stock-feature button:hover {background:#e8f5ff}
-.sales-art {
-  position:absolute;
-  z-index:-1;
-  right:-39px;
-  bottom:-51px;
-  display:grid;
-  place-items:center;
-  width:184px;
-  aspect-ratio:1;
-  border-radius:50%;
-  transform:rotate(-14deg);
-  background:#61ccff62;
-  box-shadow:0 0 0 16px #6eccff38,0 0 0 33px #6eccff24;
-}
-.sales-art img {margin:0 23px 39px 0;border:1px solid #bde4ff95;border-radius:19px;box-shadow:0 14px 24px #07256366}
-.dashboard-center {display:grid;grid-template-rows:auto 1fr;gap:10px;min-width:0}
 .dashboard-shortcuts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .dashboard-shortcuts button {display:grid;justify-items:center;gap:4px;background:none;border:0;padding:0 0 2px;font-size:.69rem;font-weight:650}
 .dashboard-shortcuts button span {display:grid;place-items:center;width:100%;height:43px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--green)}
 .dashboard-shortcuts button:hover span {background:var(--mint)}
-.dashboard-trend-card {grid-column:1/3}
-.dashboard-side {grid-column:3;grid-row:1/3;display:grid;grid-template-rows:auto 1fr;gap:15px;min-width:0}
-.dashboard-finances .dashboard-panel-heading {border-bottom:1px solid var(--line);padding-bottom:9px}
-.sales-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:11px}
-.sales-metrics>div {min-width:0;overflow-wrap:anywhere}
-.sales-metrics>div:first-child {grid-column:1/-1}
-.sales-metrics span {display:flex;align-items:center;gap:5px;font-size:.72rem;color:var(--muted)}
-.sales-metrics span svg {color:var(--green)}
-.sales-metrics strong {display:block;margin:3px 0;font-size:clamp(.95rem,1.5vw,1.27rem);line-height:1.15;letter-spacing:-.04em}
-.sales-metrics>div:first-child strong {font-size:clamp(1.25rem,2.2vw,1.65rem)}
-.sales-metrics small {font-size:.68rem}
 .stock-feature {
   display:flex;
   flex-direction:column;
@@ -215,16 +162,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .stock-history li>div:last-child {text-align:right;flex-shrink:0}
 .stock-history p {margin:3px 0 0;overflow-wrap:anywhere}
 @media(max-width:1180px) {
-  .dashboard-board {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
-  .dashboard-side {grid-column:1/-1;grid-row:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
   .dashboard-mix {grid-template-columns:auto minmax(0,1fr);align-items:center}
 }
 @media(max-width:620px) {
-  .dashboard-board {grid-template-columns:minmax(0,1fr);gap:12px}
-  .dashboard-trend-card,.dashboard-side {grid-column:1}
-  .dashboard-side {grid-template-columns:minmax(0,1fr);gap:12px}
-  .sales-summary {min-height:205px}
-  .sales-total strong {font-size:clamp(1.65rem,6.8vw,2.35rem)}
 }
 @media(max-width:650px){
   .dashboard-kpis {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}

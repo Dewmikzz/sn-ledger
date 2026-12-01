@@ -1,6 +1,6 @@
 # Setup and operations
 
-Saman Indika Ledger · Daily collections, credit & cheques  
+Pshycowork · Daily collections, credit & cheques
 Owner: Saman Indika · Polonnaruwa, Sri Lanka  
 Developed by Dewmika Anusara · <https://dew.pshycolab.com>
 
@@ -79,7 +79,7 @@ Keep this key out of Git, deployment archives, screenshots, chat messages, and b
 Initialize once:
 
 ```sh
-node scripts/admin.mjs init --project YOUR_PROJECT_ID --agency saman-indika --name "Saman Indika Ledger"
+node scripts/admin.mjs init --project YOUR_PROJECT_ID --agency saman-indika --name "Pshycowork"
 ```
 
 Create an identity for the owner’s phone:
@@ -123,11 +123,11 @@ Enrol that phone with the returned token and configure its local PINs. Repeat fo
 
 Display names and the agency label can be edited in Settings. Do not treat a display-name change as a new authentication identity.
 
-## 6. Install SI Ledger
+## 6. Install Pshycowork
 
 ### Android
 
-Open the HTTPS deployment in Chrome, wait for the page to load, then use **Install app** when available or Chrome’s menu → **Add to Home screen**. The installed home-screen label is **SI Ledger**. Open it once online after installation to cache the app shell and complete setup.
+Open the HTTPS deployment in Chrome, wait for the page to load, then use **Install app** when available or Chrome’s menu → **Add to Home screen**. The installed home-screen label is **Pshycowork**. Open it once online after installation to cache the app shell and complete setup.
 
 ### iPhone/iPad
 

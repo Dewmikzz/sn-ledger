@@ -106,7 +106,7 @@ export function StockAudit({ mode, onClose }: { mode: LedgerMode; onClose: () =>
       </div>
       {createPortal(<div className="thermal-print-source" ref={printSource} aria-hidden="true">
         <article className="thermal-slip thermal-80 audit-slip">
-          <header><strong>SI Ledger</strong><div>Warehouse audit</div><div>{date}</div></header>
+          <header><strong>Pshycowork</strong><div>Warehouse audit</div><div>{date}</div></header>
           <dl>{totals.map(total => <div key={total.label}><dt>{total.label}<small>{total.detail}</small></dt><dd>{money(total.amount)}</dd></div>)}</dl>
           <p>{counts}</p>
           <h2>{filter}</h2>

@@ -33,9 +33,9 @@ export function PhoneReminders({ uid }: { uid: string }) {
         return;
       }
       const permission = await Notification.requestPermission();
-      if (permission !== 'granted') throw new Error('Allow SI Ledger notifications in your phone or browser settings, then try again.');
+      if (permission !== 'granted') throw new Error('Allow Pshycowork notifications in your phone or browser settings, then try again.');
       const registration = await navigator.serviceWorker.getRegistration();
-      if (!registration?.active) throw new Error('Reopen SI Ledger, then try again.');
+      if (!registration?.active) throw new Error('Reopen Pshycowork, then try again.');
       const subscription = await registration.pushManager.getSubscription() ?? await registration.pushManager.subscribe({
         userVisibleOnly: true, applicationServerKey: pushApplicationKey,
       });
@@ -59,7 +59,7 @@ export function PhoneReminders({ uid }: { uid: string }) {
         {enabled ? <BellOff size={17}/> : <Bell size={17}/>}
         {enabled ? 'Turn off phone reminders' : 'Enable phone reminders'}
       </button>
-      : <p>Open SI Ledger in a browser that supports notifications. On iPhone, add it to the Home Screen and open it from there.</p>}
+      : <p>Open Pshycowork in a browser that supports notifications. On iPhone, add it to the Home Screen and open it from there.</p>}
     {message && <p role="status">{message}</p>}
   </section>;
 }

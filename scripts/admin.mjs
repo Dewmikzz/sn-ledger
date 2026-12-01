@@ -19,10 +19,10 @@ const { values, positionals } = parseArgs({
     project: { type: 'string' }, help: { type: 'boolean' },
   },
 });
-const usage = `Saman Indika Ledger — owner device administration
+const usage = `Pshycowork — owner device administration
 
 Usage (requires Google Application Default Credentials):
-  node scripts/admin.mjs init --project PROJECT_ID --agency AGENCY_ID --name "Saman Indika Ledger"
+  node scripts/admin.mjs init --project PROJECT_ID --agency AGENCY_ID --name "Pshycowork"
   node scripts/admin.mjs enroll --project PROJECT_ID --agency AGENCY_ID --label "Saman's phone"
   node scripts/admin.mjs revoke --project PROJECT_ID --agency AGENCY_ID --uid DEVICE_UID
   node scripts/admin.mjs devices --project PROJECT_ID --agency AGENCY_ID
@@ -52,7 +52,7 @@ const agency = db.doc(`agencies/${values.agency}`);
 
 try {
   if (command === 'init') {
-    const name = (values.name || 'Saman Indika Ledger').trim();
+    const name = (values.name || 'Pshycowork').trim();
     if (!name || name.length > 120) throw new Error('Agency name must be 1–120 characters.');
     await db.runTransaction(async tx => {
       const current = await tx.get(agency);
