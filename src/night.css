@@ -206,3 +206,8 @@
   .filterbar {flex-wrap:wrap}
   .topbar-title {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+.sold-report-rows li>div:first-child {min-width:0;overflow-wrap:anywhere}
+.sold-report-rows li>div:last-child {max-width:43%;overflow-wrap:anywhere}
+.sold-report-rows .error-text {color:var(--red)}
+@media (min-width:651px) {.stock-toolbar {flex-wrap:wrap}.stock-toolbar .search-box {flex:1 1 210px}}

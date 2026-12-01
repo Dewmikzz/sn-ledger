@@ -9,7 +9,9 @@ import { LorryLoad } from './LorryLoad';
 import { StockVariance, stockVariances, type StockVariances } from './stockVariance';
 import type { LedgerMode } from './store';
 
-type StockView = { type: 'details'; id: string } | { type: 'edit'; item?: StockItem } | { type: 'movement'; item: StockItem; kind: StockMovementKind } | { type: 'audit' };
+import { SoldStockReport } from './SoldStockReport';
+
+type StockView = { type: 'details'; id: string } | { type: 'edit'; item?: StockItem } | { type: 'movement'; item: StockItem; kind: StockMovementKind } | { type: 'audit' } | { type: 'sold' };
 const price = (value: number | null) => value === null ? '—' : money(value);
 
 function labelPackaging(item: StockItem) {
@@ -54,7 +56,7 @@ function MovementForm({ mode, item, kind, onClose, onSave }: { mode: LedgerMode;
   const lorry = item.lorryQuantity ?? 0;
   const directions: Record<StockMovementKind, string> = {
     in: 'Receive stock into the warehouse.',
-    out: `Deduct delivered stock from the lorry. Available: ${lorry.toLocaleString()} units.`,
+    out: `Deduct sold or delivered stock from the lorry. Available: ${lorry.toLocaleString()} units.`,
     count: 'Enter the total physical count in the warehouse.',
     load: `Move stock from Warehouse to Lorry. Warehouse available: ${item.quantity.toLocaleString()} units.`,
     return: `Move unsold stock from Lorry back to Warehouse. Lorry available: ${lorry.toLocaleString()} units.`,
@@ -97,7 +99,7 @@ function ItemDetails({ item, mode, variances, writable, onMove, onEdit, onClose 
         <button type="button" className="button primary" disabled={!writable} onClick={() => onMove('load')}><Truck size={16}/>Load lorry</button>
         <button type="button" className="button secondary" disabled={!writable} onClick={() => onMove('in')}><ArrowDownToLine size={16}/>Receive at warehouse</button>
         <button type="button" className="button secondary" disabled={!writable} onClick={() => onMove('return')}><Warehouse size={16}/>Return to warehouse</button>
-        <button type="button" className="button secondary" disabled={!writable} onClick={() => onMove('out')}><ArrowUpFromLine size={16}/>Deliver from lorry</button>
+        <button type="button" className="button secondary" disabled={!writable} onClick={() => onMove('out')}><ArrowUpFromLine size={16}/>Record sold stock</button>
         <button type="button" className="button ghost" disabled={!writable} onClick={() => onMove('count')}><ClipboardCheck size={16}/>Warehouse count</button>
         <button type="button" className="button ghost" disabled={!writable} onClick={onEdit}><Pencil size={16}/>Edit item</button>
       </div>
@@ -141,6 +143,7 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
       <div className="stock-toolbar">
         <label className="search-box"><Search size={17}/><input aria-label="Search stock" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name or SKU" /></label>
         <button type="button" className="button secondary" onClick={() => setLoadingLorry(true)}><Truck size={17}/>Load lorry</button>
+        <button type="button" className="button secondary" disabled={!writable || items === null} onClick={() => setView({ type: 'sold' })}><ArrowUpFromLine size={17}/>Import sold stock</button>
         <button type="button" className="button secondary" onClick={() => setView({ type: 'audit' })}><ClipboardCheck size={17}/>Warehouse audit</button>
         <button type="button" className="button primary" disabled={!writable} onClick={() => setView({ type: 'edit' })}><Plus size={17}/>Add item</button>
       </div>
@@ -153,6 +156,7 @@ export function Stock({ mode, online, notify }: { mode: LedgerMode; online: bool
         </button>)}
       </div> : <div className="stock-empty"><Package size={25}/><h3>{all.length ? 'No matching items' : 'No stock items yet'}</h3><p>{all.length ? 'Try another item name or SKU.' : 'Add an item to set its prices and pack or box quantities.'}</p></div>}
     </section>
+    {view?.type === 'sold' && <SoldStockReport items={all} mode={mode} onClose={() => setView(null)} notify={notify}/>}
     {view?.type === 'audit' && <StockAudit mode={mode} onClose={() => setView(null)}/>}
     {view?.type === 'edit' && <EditItem mode={mode} item={view.item} onClose={() => view.item ? showDetails(view.item.id) : setView(null)} onSave={id => { showDetails(id); notify('Item saved.'); }}/>}
     {view?.type === 'movement' && <MovementForm mode={mode} item={view.item} kind={view.kind} onClose={() => showDetails(view.item.id)} onSave={() => { showDetails(view.item.id); notify('Stock updated.'); }}/>}

@@ -114,11 +114,24 @@ function prepareMovement(id: string, current: StockItem | undefined, shown: Stoc
   return stockMovement(id, item, input);
 }
 
+function validateSoldReplay(id: string, existing: StockMovement, input: StockMovementInput) {
+  if (id.startsWith('sold-report-') && (existing.kind !== 'out' || existing.units !== input.loose)) {
+    throw new Error('A different sold quantity has already been recorded for this report date.');
+  }
+}
+
+export async function readSoldReportMovement(mode: LedgerMode, itemId: string, id: string): Promise<StockMovement | undefined> {
+  if (mode === 'demo') return (readDemo().history[itemId] ?? []).find(move => move.id === id);
+  const itemRef = doc(stockCollection(), itemId);
+  return (await getDocFromServer(doc(collection(itemRef, 'movements'), id))).data() as StockMovement | undefined;
+}
+
 export async function saveStockMovement(mode: LedgerMode, shown: StockItem, id: string, input: StockMovementInput): Promise<void> {
   if (mode === 'demo') {
     const data = readDemo();
     const history = data.history[shown.id] ?? [];
-    if (history.some(movement => movement.id === id)) return;
+    const existing = history.find(movement => movement.id === id);
+    if (existing) { validateSoldReplay(id, existing, input); return; }
     const movement = prepareMovement(id, data.items.find(item => item.id === shown.id), shown, input);
     saveDemo({
       items: data.items.map(item => item.id === shown.id ? { ...item, quantity: movement.after, lorryQuantity: movement.lorryAfter, lastMovementId: id } : item),
@@ -131,7 +144,7 @@ export async function saveStockMovement(mode: LedgerMode, shown: StockItem, id: 
   const moveRef = doc(collection(itemRef, 'movements'), id);
   await runTransaction(db, async transaction => {
     const [item, existing] = await Promise.all([transaction.get(itemRef), transaction.get(moveRef)]);
-    if (existing.exists()) return;
+    if (existing.exists()) { validateSoldReplay(id, existing.data() as StockMovement, input); return; }
     const movement = prepareMovement(id, item.data() as StockItem | undefined, shown, input);
     transaction.set(moveRef, { ...movement, authUid, createdAt: serverTimestamp() });
     transaction.update(itemRef, { quantity: movement.after, lorryQuantity: movement.lorryAfter, lastMovementId: id, updatedAt: serverTimestamp(), authUid });
