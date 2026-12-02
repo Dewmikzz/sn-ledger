@@ -1,7 +1,9 @@
 import { PagedList } from './PagedList';
 import { DashboardThemeSettings, readDashboardTheme, saveDashboardTheme } from './DashboardTheme';
+import { applyColorMode, ColorModeSwitch, readColorMode, saveColorMode, type ColorMode } from './Appearance';
+import { WorkCalendar } from './WorkCalendar';
 import { download } from './download';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowDownLeft, ArrowUpDown, ArrowUpRight, Banknote, BookOpen, CalendarDays, Camera, Maximize, Minimize, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Boxes, Clock3, CreditCard, Download, Ellipsis, FileCheck2, FileText, Fingerprint, HelpCircle, Image, Landmark, LayoutGrid, ListFilter, LockKeyhole, MapPin, Menu, MoreHorizontal, Pencil, Plus, Printer, RefreshCw, Route, Search, Settings, Shield, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles, Store, Trash2, Upload, Wallet, Wifi, WifiOff, X } from 'lucide-react';
 import { businessDate, buildReport, deriveLedger, money, newId, parseLocationInput, shopSummary, toMinor } from './domain';
@@ -72,6 +74,9 @@ export default function App(){
  const [mode,setMode]=useState<Mode>(()=>localStorage.getItem('si-mode')==='live'?'live':'demo');
  const [settings,setSettings]=useState(()=>readSettings(mode));
  const [dashboardTheme,setDashboardTheme]=useState(readDashboardTheme);
+ const [colorMode,setColorMode]=useState(readColorMode);
+ useLayoutEffect(()=>applyColorMode(colorMode),[colorMode]);
+ const changeColorMode=(next:ColorMode)=>{setColorMode(next);saveColorMode(next)};
  const [operator,setOperator]=useState<OperatorId|null>(()=>mode==='demo'&&(!hasPin('demo',pinProfile('demo'))||ownerSessionRemaining('demo',settings.lockMinutes)>0)?'me':null);
  const [identity,setIdentity]=useState<{uid:string}|null>(null);
  const ownerScope=mode==='demo'?'demo':identity?.uid??null;
@@ -103,6 +108,14 @@ export default function App(){
  const routes=useMemo(()=>[...new Set(data.shops.map(s=>s.route).filter(Boolean))].sort() as string[],[data.shops]);
  const today=businessDate();
  const daily=useMemo(()=>buildReport(data,date,{route:route||undefined}),[data,date,route]);
+ const calendarCheques=useMemo(()=>{
+  const byDate=new Map<string,number>();
+  const routeShops=route?new Set(data.shops.filter(shop=>shop.route===route).map(shop=>shop.id)):null;
+  for(const cheque of derived.cheques){
+   if(cheque.status==='received'&&(!routeShops||routeShops.has(cheque.shopId)))byDate.set(cheque.date,(byDate.get(cheque.date)??0)+1);
+  }
+  return byDate;
+ },[derived.cheques,data.shops,route]);
  const routeSummaries=useMemo<RouteSummary[]>(()=>{
   const routesMap=new Map<string,RouteSummary>();
   const shops=data?.shops||[];
@@ -273,7 +286,7 @@ export default function App(){
   if(report)setReportMode(report);
   window.scrollTo(0,0);
  });
- if(locked)return <><Login key={mode} mode={mode} settings={settings} hasIdentity={!!identity} onUnlock={handleUnlock} onDemo={()=>switchMode('demo')} onEnroll={()=>setEnrolOpen(true)}/>{enrolOpen&&<Enroll onClose={()=>setEnrolOpen(false)} onDone={()=>{setEnrolOpen(false);switchMode('live');notify('Device set up. Use your Owner PIN to unlock.')}}/>}{toast&&<div className="toast"><Check size={18}/>{toast}</div>}</>;
+ if(locked)return <><Login key={mode} mode={mode} settings={settings} themeSwitch={<ColorModeSwitch mode={colorMode} onChange={changeColorMode}/>} hasIdentity={!!identity} onUnlock={handleUnlock} onDemo={()=>switchMode('demo')} onEnroll={()=>setEnrolOpen(true)}/>{enrolOpen&&<Enroll onClose={()=>setEnrolOpen(false)} onDone={()=>{setEnrolOpen(false);switchMode('live');notify('Device set up. Use your Owner PIN to unlock.')}}/>}{toast&&<div className="toast"><Check size={18}/>{toast}</div>}</>;
  return <div className="app-shell ledger-shell">
   {menuOpen&&<button type="button" className="drawer-scrim" aria-label="Close menu" data-ledger-back="1" onClick={()=>setMenuOpen(false)}/>}
   <aside id="workspace-menu" className={`sidebar ${menuOpen?'mobile-open':''}`}>
@@ -282,7 +295,7 @@ export default function App(){
    <div className="sidebar-bottom"><div className="agency-info"><img className="agency-avatar" src="/icons/pshycowork-192.png" width="32" height="32" alt=""/><div><b>Lakmee distribution</b><span><MapPin size={12}/> Polonnaruwa, Sri Lanka</span></div></div><button aria-current={page==='settings'?'page':undefined} className={`nav-item ${page==='settings'?'active':''}`} onClick={()=>goto('settings')}><Settings size={19}/><span>Settings</span></button><button className="nav-item" onClick={()=>setInstallOpen(true)}><Smartphone size={19}/><span>Install app</span><Download size={15}/></button><button type="button" className="nav-item mobile-sync" aria-label={`Check sync status. ${syncLabel}`} onClick={()=>{setMenuOpen(false);checkSync()}}>{online?<CheckCheck size={19}/>:<WifiOff size={19}/>}<span>{syncLabel}</span></button><div className="sidebar-credit">Developed by <a href="https://dew.pshycolab.com" target="_blank" rel="noreferrer">Dewmika Anusara</a></div></div>
   </aside>
   <div className="main-shell">
-   <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label={menuOpen?'Close menu':'Open menu'} aria-expanded={menuOpen} aria-controls="workspace-menu" onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?<X size={21}/>:<Menu size={21}/>}</button><a className="topbar-brand" href="#today" aria-label="Pshycowork home" onClick={event=>{event.preventDefault();goto('today')}}><img src="/icons/pshycowork-192.png" width="29" height="29" alt=""/><strong>Pshycowork</strong></a></div><div className="topbar-right"><button type="button" className="icon-button fullscreen-button" title={fullscreen?'Exit full screen':'Full screen'} aria-label={fullscreen?'Exit full screen':'Full screen'} onClick={()=>void toggleFullscreen()}>{fullscreen?<Minimize size={19}/>:<Maximize size={19}/>}</button><button className={`sync-indicator ${!online?'offline':''}`} onClick={checkSync} title="Check sync status">{online?<CheckCheck size={16}/>:<WifiOff size={16}/>}<span>{syncLabel}</span></button><span className="topbar-divider"/><button className="profile-control" onClick={lock} title="Lock ledger" aria-label="Lock ledger"><LockKeyhole size={18}/><span className="profile-name">Lock</span></button></div></header>
+   <header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" aria-label={menuOpen?'Close menu':'Open menu'} aria-expanded={menuOpen} aria-controls="workspace-menu" onClick={()=>setMenuOpen(!menuOpen)}>{menuOpen?<X size={21}/>:<Menu size={21}/>}</button><a className="topbar-brand" href="#today" aria-label="Pshycowork home" onClick={event=>{event.preventDefault();goto('today')}}><img src="/icons/pshycowork-192.png" width="29" height="29" alt=""/><strong>Pshycowork</strong></a></div><div className="topbar-right"><ColorModeSwitch mode={colorMode} onChange={changeColorMode}/><button type="button" className="icon-button fullscreen-button" title={fullscreen?'Exit full screen':'Full screen'} aria-label={fullscreen?'Exit full screen':'Full screen'} onClick={()=>void toggleFullscreen()}>{fullscreen?<Minimize size={19}/>:<Maximize size={19}/>}</button><button className={`sync-indicator ${!online?'offline':''}`} onClick={checkSync} title="Check sync status">{online?<CheckCheck size={16}/>:<WifiOff size={16}/>}<span>{syncLabel}</span></button><span className="topbar-divider"/><button className="profile-control" onClick={lock} title="Lock ledger" aria-label="Lock ledger"><LockKeyhole size={18}/><span className="profile-name">Lock</span></button></div></header>
    {mode==='demo'&&<div className="demo-banner"><span><span className="demo-dot"/>Demo workspace <span className="demo-detail">· Explore with sample records. Your live agency stays separate.</span></span><button onClick={()=>setEnrolOpen(true)}>Set up your agency <ChevronRight size={14}/></button></div>}
    {!online&&<div className="offline-banner"><WifiOff size={15}/>You’re offline. Entries and original photos are saved on this phone.</div>}
    <main className={`workspace-page page-${page}`} data-dashboard-theme={page==='today'?dashboardTheme:undefined}>
@@ -296,6 +309,7 @@ export default function App(){
      <SalesDashboard
        data={data} date={date} route={route} warning={mode==='demo'?'':insightsWarning}
        onAdd={()=>setSalesDraft({date,previous:derived.dailySales.get(date)})} onNavigate={goto}
+       calendar={<WorkCalendar date={date} today={today} pendingCheques={calendarCheques} onSelect={setDate}/>}
        dailyOperations={<section className="panel dashboard-daily" aria-labelledby="daily-operations">
          <div className="dashboard-panel-heading">
            <div><h2 id="daily-operations" tabIndex={-1}>Daily operations</h2><p>{formatDate(date)}</p></div>
@@ -401,7 +415,7 @@ function RoutesOverview({routes,selectedRoute,onSelectRoute}:{routes:RouteSummar
  </div>;
 }
 
-function Login({mode,settings,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;settings:typeof defaultSettings;hasIdentity:boolean;onUnlock:()=>void;onDemo:()=>void;onEnroll:()=>void}){
+function Login({mode,settings,themeSwitch,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;settings:typeof defaultSettings;themeSwitch:ReactNode;hasIdentity:boolean;onUnlock:()=>void;onDemo:()=>void;onEnroll:()=>void}){
  const profile=pinProfile(mode);
  const [error,setError]=useState('');
  const [checking,setChecking]=useState(false);
@@ -434,7 +448,7 @@ function Login({mode,settings,hasIdentity,onUnlock,onDemo,onEnroll}:{mode:Mode;s
   <section className="lock-card" aria-labelledby="lock-title">
    <header className="lock-header">
     <div className="lock-brand"><img src="/icons/pshycowork-192.png" width="36" height="36" alt=""/><span>Pshycowork</span></div>
-    <span className="lock-header-access"><LockKeyhole size={15}/>Owner access</span>
+    <div className="lock-header-actions"><span className="lock-header-access"><LockKeyhole size={15}/>Owner access</span>{themeSwitch}</div>
    </header>
    <div className="lock-content">
    <div className="lock-intro">
@@ -656,7 +670,7 @@ function SettingsPage({appearance,settings,updateSettings,mode,identity,onMode,o
  async function doPhoto(action:()=>Promise<void>){setBusy(true);try{await action();onPhotoChange()}catch(e){notify((e as Error).message)}finally{setBusy(false)}}
  return <div className="settings-grid">{appearance}<section className="panel settings-card"><h2>Agency settings</h2><ActionForm label="Save settings" action={async f=>{updateSettings({agency:String(f.get('agency')).trim()||defaultSettings.agency,me:String(f.get('me')).trim()||'Me',brother:settings.brother,lockMinutes:Number(f.get('lock'))});notify('Settings saved on this device.')}}><Field label="Agency name"><input name="agency" defaultValue={settings.agency} required maxLength={100}/></Field><Field label="Owner name"><input name="me" defaultValue={settings.me} required maxLength={40}/></Field><Field label="Auto-lock after inactivity"><select name="lock" defaultValue={settings.lockMinutes}>{[1,3,5,10,15].map(m=><option key={m} value={m}>{m} minutes</option>)}</select></Field></ActionForm></section>
  <section className="panel settings-card"><h2>Trusted device</h2><p>{mode==='demo'?'Demo workspace · sample records':identity?'This device is enrolled':'Device enrolment required'}</p><p className="muted">Your Owner PIN unlocks the ledger on this device.</p><div className="shop-actions">{mode==='live'&&identity&&<button className="button primary" onClick={()=>setAddPhoneOpen(true)}><Smartphone size={16}/>Add a phone with Owner PIN</button>}<button className="button secondary" onClick={onLock}><LockKeyhole size={16}/>Lock ledger</button><button className="button secondary" onClick={()=>setPinOpen(true)}>Change PIN</button><button className="button ghost" onClick={onInstall}>Install app</button>{mode==='demo'?<><button className="button ghost" onClick={onEnroll}>Set up agency</button>{identity&&<button className="button ghost" onClick={()=>onMode('live')}>Open live workspace</button>}</>:<button className="button ghost" onClick={()=>onMode('demo')}>Open demo workspace</button>}</div></section>
- {Boolean(queue&&queue.length>0)&&<section className="panel settings-card"><h2>Sync queue &amp; pending entries</h2><p>{queue!.length} item{queue!.length>1?'s':''} in queue</p><div className="queue-list" style={{display:'flex',flexDirection:'column',gap:'8px',margin:'10px 0'}}>{queue!.map(q=><div key={q.id} className="queue-item" style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'8px',background:'rgba(0,0,0,0.03)',borderRadius:'6px'}}><div className="queue-item-info"><b>{q.kind}</b>{q.error&&<span className="error-text" style={{fontSize:'0.82rem',color:'var(--red, #b91c1c)'}}> · {q.error}</span>}<br/><small style={{opacity:0.7}}>Attempts: {q.attempts}</small></div><div className="queue-item-actions">{onDismissQueueItem&&<button type="button" className="button ghost small-action-button" onClick={()=>onDismissQueueItem(q.id)}>Dismiss</button>}</div></div>)}</div><div className="shop-actions" style={{marginTop:'10px'}}>{onRetrySync&&<button type="button" className="button secondary" onClick={onRetrySync}><RefreshCw size={15}/>Retry sync now</button>}</div></section>}
+ {Boolean(queue&&queue.length>0)&&<section className="panel settings-card"><h2>Sync queue &amp; pending entries</h2><p>{queue!.length} item{queue!.length>1?'s':''} in queue</p><div className="queue-list" style={{display:'flex',flexDirection:'column',gap:'8px',margin:'10px 0'}}>{queue!.map(q=><div key={q.id} className="queue-item" style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'8px',background:'var(--surface-raised)',borderRadius:'6px'}}><div className="queue-item-info"><b>{q.kind}</b>{q.error&&<span className="error-text" style={{fontSize:'0.82rem',color:'var(--red, #b91c1c)'}}> · {q.error}</span>}<br/><small style={{opacity:0.7}}>Attempts: {q.attempts}</small></div><div className="queue-item-actions">{onDismissQueueItem&&<button type="button" className="button ghost small-action-button" onClick={()=>onDismissQueueItem(q.id)}>Dismiss</button>}</div></div>)}</div><div className="shop-actions" style={{marginTop:'10px'}}>{onRetrySync&&<button type="button" className="button secondary" onClick={onRetrySync}><RefreshCw size={15}/>Retry sync now</button>}</div></section>}
  {mode==='live'&&identity&&<PhoneReminders key={identity.uid} uid={identity.uid}/>}
  <section className="panel settings-card"><h2>Photo backups</h2><p>{localPhotos.length} originals on this device · {localPhotos.filter(p=>!p.backedUpAt).length} need a ZIP backup</p><p className="muted">Save the ZIP somewhere safe. Restore it on another device to view linked photos there.</p><div className="shop-actions"><button className="button secondary" disabled={busy||!localPhotos.length} onClick={()=>doPhoto(async()=>{download(await exportPhotos(mode),`pshycowork-${mode}-photos-${businessDate()}.zip`);notify('ZIP generated. Check that the download was saved.')})}><Download size={16}/>Export ZIP</button><label className="button secondary file-button"><Upload size={16}/>Restore ZIP<input type="file" accept=".zip,application/zip" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void doPhoto(async()=>{const result=await restorePhotos(file,mode);notify(`Restored ${result.restored} photos · ${result.skipped} already present.`)})}}/></label></div></section>
  <section className="panel settings-card"><h2>Data management</h2><p>{mode==='demo'?'Clear all records to start with an empty ledger, or restore sample demo entries.':'Clear all cached ledger records and photos from this device.'}</p><div className="shop-actions"><button className="button secondary red" onClick={async()=>{if(confirm('Clear all data from this device? All shops, invoices, and photos in this workspace will be deleted.'))await onClearAll();}}>Clear all data</button>{mode==='demo'&&<button className="button ghost" onClick={onResetDemo}>Reload demo sample data</button>}</div></section>

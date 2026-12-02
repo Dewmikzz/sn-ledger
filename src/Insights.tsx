@@ -10,12 +10,14 @@ export { calendarMonth, estimateGrossProfit, summarizeSales } from './salesSumma
 
 const periods = [{value:'month',label:'Month'},{value:1,label:'Day'},{value:7,label:'7 days'},{value:30,label:'30 days'},{value:'custom',label:'Custom'}] as const;
 type Period = (typeof periods)[number]['value'];
+const chartAmount = new Intl.NumberFormat('en-LK', {notation:'compact',maximumFractionDigits:1});
+const chartTicks = [1, .75, .5, .25, 0];
 
 function shortDate(date: string) {
   return new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Colombo'}).format(new Date(date+'T12:00:00Z'));
 }
 
-export function SalesDashboard({data,date,route,warning,onAdd,onNavigate,dailyOperations}:{data:LedgerData;date:string;route:string;warning:string;dailyOperations:ReactNode;onAdd:()=>void;onNavigate:(page:'shops'|'cheques'|'stock'|'reports')=>void}){
+export function SalesDashboard({data,date,route,warning,onAdd,onNavigate,dailyOperations,calendar}:{data:LedgerData;date:string;route:string;warning:string;dailyOperations:ReactNode;calendar:ReactNode;onAdd:()=>void;onNavigate:(page:'shops'|'cheques'|'stock'|'reports')=>void}){
   const [period,setPeriod]=useState<Period>('month');
   const [selectedBar,setSelectedBar]=useState('');
   const month=calendarMonth(date);
@@ -65,7 +67,7 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate,dailyOp
       <label className="field">From<input type="date" value={customFrom} onChange={event=>setCustomFrom(event.target.value)}/></label>
       <label className="field">Through<input type="date" value={customTo} onChange={event=>setCustomTo(event.target.value)}/></label>
     </div>}
-    {!valid?<><p role="alert">Choose a valid date range.</p>{dailyOperations}</>:<>
+    {!valid?<><p role="alert">Choose a valid date range.</p><div className="dashboard-board dashboard-board-empty">{dailyOperations}{calendar}</div></>:<>
       {warning&&<p className="dashboard-status"><span/>{warning}</p>}
       {result.reviewDays>0&&<p role="alert" className="notice amber">{result.reviewDays} daily sales {result.reviewDays===1?'total needs':'totals need'} review. Those days show recorded invoice figures.</p>}
       <div className="dashboard-board">
@@ -75,18 +77,19 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate,dailyOp
           <SummaryMetric title="Cash collected" icon={<Wallet size={17}/>} value={result.cash} detail={money(result.cash-result.saleCash)+' from old balances'}/>
           <SummaryMetric title="New credit" icon={<Banknote size={17}/>} value={result.newCredit}/>
         </div>
-        {dailyOperations}
         <section className="dashboard-panel dashboard-trend-card">
-          <div className="dashboard-panel-heading"><div><h3>Sales trend</h3><p>{groupSize>1?'Grouped sales totals in LKR':'Daily totals in LKR'}</p></div><span className="dashboard-icon"><BarChart3 size={18}/></span></div>
-          {activeBar?<>
-            <div className="dashboard-chart-reading">
+          <div className="trend-card-header">
+            <div className="dashboard-panel-heading"><div><h3>Sales trend</h3><p>{groupSize>1?'Grouped sales totals in LKR':'Daily totals in LKR'}</p></div><span className="dashboard-icon"><BarChart3 size={18}/></span></div>
+            {activeBar&&<div className="dashboard-chart-reading">
               <strong aria-live="polite">{money(activeBar.sales)}</strong>
               <select aria-label="Inspect sales on a date" value={activeBar.date} onChange={event=>setSelectedBar(event.target.value)}>
                 {recordedPoints.map(point=><option key={point.date} value={point.date}>{point.label}</option>)}
               </select>
-            </div>
+            </div>}
+          </div>
+          {activeBar?
             <div className="dashboard-trend" role="group" aria-label="Sales chart">
-              <div className="dashboard-scale" aria-hidden="true"><span>{money(highest)}</span><span>0</span></div>
+              <div className="dashboard-scale" aria-hidden="true">{chartTicks.map(tick=><span key={tick}>{chartAmount.format(highest*tick/100)}</span>)}</div>
               <div className="dashboard-plot">
                 <div className="dashboard-columns" style={{gridTemplateColumns:`repeat(${chartPoints.length}, minmax(0, 1fr))`}}>
                   {chartPoints.map(point=><div
@@ -103,8 +106,10 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate,dailyOp
                 <div className="dashboard-axis" aria-hidden="true">{axisLabels.map(day=><span key={day}>{shortDate(day)}</span>)}</div>
               </div>
             </div>
-          </>:<p className="dashboard-empty"><CalendarDays size={21}/>No sales recorded for these dates.</p>}
+          :<p className="dashboard-empty"><CalendarDays size={21}/>No sales recorded for these dates.</p>}
         </section>
+        {calendar}
+        {dailyOperations}
         <section className="dashboard-panel dashboard-breakdown">
           <div className="dashboard-panel-heading"><div><h3>Sales breakdown</h3><p>Cash, cheques, and credit</p></div><span className="dashboard-icon"><ChartPie size={18}/></span></div>
           <div className="dashboard-mix">
@@ -113,18 +118,18 @@ export function SalesDashboard({data,date,route,warning,onAdd,onNavigate,dailyOp
             <ul>{mix.map(item=><li key={item.label}><span style={{background:item.color}}/><span>{item.label}</span><strong>{money(item.value)}</strong></li>)}</ul>
           </div>
         </section>
-          <nav className="dashboard-shortcuts" aria-label="Ledger shortcuts">
-            <button type="button" onClick={()=>onNavigate('shops')}><span><Store size={20}/></span>Shops</button>
-            <button type="button" onClick={()=>onNavigate('cheques')}><span><CreditCard size={20}/></span>Cheques</button>
-            <button type="button" onClick={()=>onNavigate('stock')}><span><Boxes size={20}/></span>Stock</button>
-            <button type="button" onClick={()=>onNavigate('reports')}><span><FileText size={20}/></span>Reports</button>
-          </nav>
         <section className="stock-feature">
           <span className="stock-feature-icon"><Boxes size={25}/></span>
           <h3>Warehouse &amp; Lorry</h3>
           <p>Check both stock balances and record a load.</p>
           <button type="button" onClick={()=>onNavigate('stock')}>Open inventory <ChevronRight size={16}/></button>
         </section>
+        <nav className="dashboard-shortcuts" aria-label="Ledger shortcuts">
+          <button type="button" onClick={()=>onNavigate('shops')}><span><Store size={20}/></span>Shops</button>
+          <button type="button" onClick={()=>onNavigate('cheques')}><span><CreditCard size={20}/></span>Cheques</button>
+          <button type="button" onClick={()=>onNavigate('stock')}><span><Boxes size={20}/></span>Stock</button>
+          <button type="button" onClick={()=>onNavigate('reports')}><span><FileText size={20}/></span>Reports</button>
+        </nav>
       </div>
     </>}
   </section>;

@@ -1,9 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-color-mode="dark">
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-  <meta name="theme-color" content="#f5f4f2"/>
+  <meta name="theme-color" content="#111319"/>
+  <script>
+    try {
+      if (localStorage.getItem("pshycowork:color-mode") === "light") {
+        document.documentElement.dataset.colorMode = "light";
+        document.querySelector('meta[name="theme-color"]').content = "#f3f5f9";
+      }
+    } catch {}
+  </script>
   <meta name="description" content="Pshycowork — daily collections, credit & cheques in Polonnaruwa, Sri Lanka."/>
   <link rel="icon" type="image/png" href="/icons/pshycowork-192.png"/>
   <link rel="apple-touch-icon" href="/icons/pshycowork-apple-180.png"/>

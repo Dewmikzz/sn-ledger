@@ -47,28 +47,28 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
           minHeight: '100dvh',
           display: 'grid',
           placeItems: 'center',
-          background: '#f5f4f2',
-          color: '#f3f0e8',
+          background: 'var(--paper)',
+          color: 'var(--ink)',
           padding: '24px',
           fontFamily: 'system-ui, -apple-system, sans-serif'
         }}>
           <div style={{
             maxWidth: '460px',
-            background: '#ffffff',
-            color: '#22233c',
+            background: 'var(--surface)',
+            color: 'var(--ink)',
             borderRadius: '20px',
             padding: '28px 24px',
             boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
             textAlign: 'center'
           }}>
-            <h2 style={{ margin: '0 0 10px', fontSize: '1.3rem', color: '#22233c' }}>Ledger Session Recovered</h2>
-            <p style={{ margin: '0 0 16px', fontSize: '0.9rem', color: '#525c74', lineHeight: '1.4' }}>
+            <h2 style={{ margin: '0 0 10px', fontSize: '1.3rem', color: 'var(--ink)' }}>Ledger Session Recovered</h2>
+            <p style={{ margin: '0 0 16px', fontSize: '0.9rem', color: 'var(--muted)', lineHeight: '1.4' }}>
               The application encountered a display issue while opening.
             </p>
             {this.state.error?.message && (
               <div style={{
-                background: '#f9e8ed',
-                color: '#a52f50',
+                background: 'var(--error-bg)',
+                color: 'var(--red)',
                 padding: '10px 12px',
                 borderRadius: '8px',
                 fontSize: '0.8rem',
@@ -85,8 +85,8 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 type="button"
                 onClick={this.handleReload}
                 style={{
-                  background: '#484aa1',
-                  color: '#ffffff',
+                  background: 'var(--forest)',
+                  color: 'var(--on-primary)',
                   border: 'none',
                   borderRadius: '10px',
                   padding: '10px 18px',
@@ -100,9 +100,9 @@ class RootErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState
                 type="button"
                 onClick={this.handleReset}
                 style={{
-                  background: '#eeedfc',
-                  color: '#434698',
-                  border: '1px solid #dce2ef',
+                  background: 'var(--mint)',
+                  color: 'var(--green)',
+                  border: '1px solid var(--line)',
                   borderRadius: '10px',
                   padding: '10px 18px',
                   fontWeight: 600,
